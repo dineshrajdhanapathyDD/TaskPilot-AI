@@ -1,0 +1,235 @@
+# TaskPilot AI: Design
+
+Implements `requirements.md`. Requirement IDs appear in brackets.
+
+## 1. Architecture
+
+```
+React SPA (Vite, TS)  ──HTTPS/JSON + JWT──▶  FastAPI backend
+                                              ├─ api/           routes, schemas, auth, rate limits
+                                              ├─ agents/
+                                              │   ├─ intent.py     Sarvam 105B: intake → tasks
+                                              │   ├─ planning.py   Sarvam 105B: goal → subtasks, daily plan
+                                              │   ├─ priority.py   Prism (optional) + 105B fallback
+                                              │   ├─ execution.py  state machine, approval gate, retries
+                                              │   └─ monitoring.py procrastination rules (no LLM)
+                                              ├─ tools/         registry + 4 local tools
+                                              ├─ sarvam/        thin client: chat, decisions, stt, tts
+                                              ├─ storage/       repository interface, DynamoDB impl, in-memory impl
+                                              └─ logging/       structured logs, request IDs
+                                                     │
+                              Sarvam APIs (api.sarvam.ai) ◀┘
+                              DynamoDB (tables below)
+                              Local output folder: ./data/outputs/<user_id>/
+```
+
+Layout in the repo:
+
+```
+backend/
+  app/            (package above)
+  tests/
+  pyproject.toml
+  .env.example
+frontend/
+  src/
+    pages/        Landing, Dashboard, CommandCenter, Tasks, AgentActivity, Planner, History, Settings
+    components/
+    api/          typed client, no secrets
+    i18n/         en, hi, ta strings
+  package.json
+README.md
+docs/architecture.md
+```
+
+The existing `hello_sarvam.py` and `.env` at the repo root stay as the first smoke test. The backend reads the same `.env` file but only from its own directory, so the key stays in one place.
+
+## 2. Technology decisions
+
+| Decision | Choice | Reason |
+|---|---|---|
+| Backend framework | FastAPI | Pydantic schemas validate every request and structured model output. Runs locally with one command. |
+| Database | DynamoDB via boto3 | Matches the AWS target. Repository interface keeps an in-memory implementation for tests. |
+| Auth | Email and password, bcrypt, JWT (HS256, 15 min access token, refresh not in MVP) | Self-contained and local-friendly. Cognito is a later option. |
+| Rate limiting | slowapi (in-process) | Enough for MVP. Move to API Gateway usage plans on deployment. |
+| Frontend state | TanStack Query for server state, React state for UI | Standard, small. |
+| Tests | pytest + httpx for backend, Vitest + Testing Library for frontend, Playwright for one demo E2E | Covers NFR4. |
+
+The SDK used is `sarvamai` (already installed). The backend calls it through `app/sarvam/client.py`, so no other module imports the SDK directly.
+
+## 3. Sarvam integration
+
+| Use | Product and model | Entry point | Notes |
+|---|---|---|---|
+| Intake, breakdown, planning, tool selection | Sarvam 105B, `sarvam-105b` | `chat.completions` with `response_format` as JSON schema | Structured output parsed with Pydantic. One retry on schema failure (R2.5). |
+| Conversational summaries | `sarvam-105b-conversations` | `chat.completions` | Used for short replies in the Command Center. |
+| Priority scoring (optional) | Sarvam Prism | Decisions API on `/v2` | Enabled by `PRISM_ENABLED=true`. Falls back to 105B (R4.2). Exact request shape confirmed in docs before implementation (Q1). |
+| Speech to text | Saaras | speech-to-text endpoint | Input: uploaded audio, validated for type and size (R12.4). Confirm model ID and formats (Q2). |
+| Text to speech | Bulbul | text-to-speech endpoint | Returns audio bytes. Language code from user setting (R9.3). Confirm model ID (Q2). |
+
+All Sarvam calls go through `SarvamClient`, which:
+- Adds the API key from settings. It never logs it.
+- Logs model, latency, and status (R13.1).
+- Applies retry with backoff for 429 and 5xx responses.
+
+Structured-output contract for intake (example shape, final schema in code):
+
+```json
+{
+  "tasks": [
+    {"title": "string", "description": "string", "deadline": "YYYY-MM-DD | null", "estimated_minutes": 60}
+  ]
+}
+```
+
+The planning prompt includes the user's current task list and available minutes, so breakdown and planning use the same context.
+
+## 4. Data model
+
+DynamoDB single-table design, keyed by user.
+
+| Entity | PK | SK | Attributes |
+|---|---|---|---|
+| User | `USER#<user_id>` | `PROFILE` | email, password_hash, created_at, lang_ui, lang_voice, theme, daily_minutes |
+| Goal | `USER#<user_id>` | `GOAL#<goal_id>` | title, raw_input, created_at, status |
+| Task | `USER#<user_id>` | `TASK#<task_id>` | goal_id, title, description, status, priority, priority_override, deadline, estimated_minutes, postpone_count, created_at, updated_at |
+| Plan | `USER#<user_id>` | `PLAN#<yyyy-mm-dd>` | items (ordered task IDs with minutes), approved_at, status |
+| Execution | `USER#<user_id>` | `EXEC#<exec_id>` | task_id, tool, args, status, output, error, retries, created_at, updated_at |
+| LogEntry | `USER#<user_id>` | `LOG#<exec_id>#<ts>` | from_status, to_status, actor, reason, ts |
+
+GSI1 (`GSI1PK = USER#<user_id>#STATUS#<status>`, `GSI1SK = <deadline or created_at>`) supports dashboard and overdue queries.
+
+Email lookup uses a separate item: PK `EMAIL#<email>`, SK `USER`, which stores `user_id`. Registration uses a conditional write so two accounts cannot claim the same email.
+
+## 5. Execution state machine [R5.1, R5.2, R5.8]
+
+```
+Pending ──▶ Planned ──▶ Awaiting Approval ──▶ Running ──▶ Completed
+   │           │               │                 │
+   │           │               ▼                 ▼
+   └──────────┴──────────────▶ Failed ◀──────── (retry loop inside Running)
+```
+
+Allowed transitions only:
+
+| From | To | Actor |
+|---|---|---|
+| Pending | Planned | agent |
+| Planned | Awaiting Approval | agent |
+| Awaiting Approval | Running | user (approve) |
+| Awaiting Approval | Failed | user (reject) |
+| Planned | Running | agent (read-only tools only, no approval) |
+| Running | Completed | tool (verified success) |
+| Running | Failed | tool or system (non-recoverable or retries exhausted) |
+| Pending or Planned | Failed | system (validation error) |
+
+The transition function rejects any other move and raises an error. Every accepted transition writes a LogEntry in the same DynamoDB transaction as the status update, so a status never changes without a log entry.
+
+## 6. Tool registry and tools [R5.3 to R5.7, R12.5]
+
+Registry: a dict of tool name to `ToolSpec` (name, description, Pydantic args model, `requires_approval: bool`, `run(args, ctx) -> ToolResult`). The model never calls code directly. It returns a tool name and arguments, and the execution engine validates them against the registry.
+
+| Tool | Args | Approval | Output on success | Verification |
+|---|---|---|---|---|
+| `create_calendar_event` | title, start (ISO datetime), duration_minutes | yes | path to .ics file | file exists, parses as iCalendar |
+| `generate_document` | title, sections (list of headings and text) | yes | path to .md file | file exists, non-empty |
+| `organize_task_list` | task_ids, order, group_by (priority or deadline) | yes (bulk change) | updated count | re-read tasks, order matches |
+| `draft_message` | recipient_label, subject, body | no (drafts only) | draft ID | draft stored and readable |
+
+Path safety: every file path is built as `data/outputs/<user_id>/<slug>` where `<slug>` is generated from a whitelist of characters. The tool resolves the final path and checks that it stays inside the user folder (R12.5).
+
+## 7. Execution engine flow [R5, R6]
+
+1. `select_next()` returns the highest-priority task in Pending or Planned that has no open execution.
+2. The model proposes an action for that task (tool name and args). The result is validated against the registry. Unknown tool or invalid args moves the execution to Failed.
+3. If `requires_approval`, the execution moves to Awaiting Approval and waits. The approval request contains the tool name, args in plain language, and expected output.
+4. On approval, the execution moves to Running and the tool runs. Recoverable errors retry up to 3 times with delays of 1, 2, and 4 seconds.
+5. The tool's `ToolResult` is verified (table in section 6). Only a verified result moves the execution to Completed and the task to Completed.
+6. The Monitoring agent updates postpone counts and progress markers.
+
+Approval is per batch. The batch ID is part of the approval record and is checked before the batch runs. An approval for batch A cannot start batch B (R6.3).
+
+## 8. Planner [R7]
+
+Deterministic scheduler, with the model only proposing the ordering reason text:
+
+1. Candidate tasks: Pending or Planned, not completed, not rejected.
+2. Score = priority weight + deadline urgency (days to deadline, capped) + small bonus for tasks already started. Priority override replaces the priority weight.
+3. Greedy fill: take tasks in score order while `sum(estimated_minutes) <= daily_minutes`. Tasks that do not fit are listed as "moved to tomorrow".
+4. The model writes a one-line reason per task in the user's language. If the call fails, the plain reason from the rules is shown.
+5. The plan is stored with status Planned. Approval sets status to Approved and records `approved_at` (R7.4).
+
+## 9. Procrastination rules [R8]
+
+Pure functions over stored tasks:
+- `postponed_often`: `postpone_count >= 3`.
+- `overdue`: `deadline < today` and status not Completed.
+- `stalled`: `created_at` older than 7 days and no `updated_at` change beyond creation.
+- `overloaded`: open task count `> 20`.
+
+Each flag maps to a fixed, encouraging suggestion string in the user's language. The strings are stored in the i18n files, not generated by the model.
+
+## 10. Voice flow [R2.3, R9]
+
+- Intake: browser records audio with MediaRecorder, uploads to `POST /voice/transcribe`. The backend validates MIME type (webm, wav, mp3, ogg) and size (max 5 MB), sends to Saaras, deletes the upload, and returns text. The frontend shows the text for review before intake (R2.4).
+- Summary: `POST /voice/summary` builds the text from today's plan, sends it to Bulbul with the chosen language code, and returns audio. The frontend plays it with an audio element.
+
+## 11. API surface
+
+| Method | Path | Purpose |
+|---|---|---|
+| POST | /auth/register | create account |
+| POST | /auth/login | get JWT |
+| GET | /health | liveness |
+| POST | /intake/text | extract tasks from text (returns draft, does not save) |
+| POST | /intake/save | save reviewed tasks and create goal |
+| POST | /voice/transcribe | audio to text |
+| POST | /voice/summary | text to audio |
+| GET | /tasks | list tasks, filters |
+| PATCH | /tasks/{id} | edit, priority override, postpone |
+| POST | /goals/{id}/breakdown | generate subtasks |
+| POST | /planner/{date}/generate | build plan |
+| PUT | /planner/{date} | edit plan |
+| POST | /planner/{date}/approve | approve plan |
+| POST | /executions | create executions for a batch |
+| POST | /executions/batches/{batch_id}/approve | approve batch |
+| POST | /executions/batches/{batch_id}/reject | reject batch |
+| GET | /executions | activity and history |
+| GET | /dashboard | metrics |
+| GET | /settings, PUT /settings | preferences |
+
+Errors use one shape: `{"error": {"code": "...", "message": "...", "request_id": "..."}}` (R13.2).
+
+## 12. Security
+
+- Config from environment variables through `pydantic-settings`. `.env.example` lists every variable with no real values.
+- The Sarvam key exists only on the backend. The frontend never receives it.
+- Schemas reject unknown fields (`extra="forbid"`).
+- CORS allows only the configured frontend origin.
+- JWT secret is required at startup. The app refuses to start with a default secret outside tests.
+- Rate limits: login 5 per minute per IP, Sarvam endpoints 20 per minute per user, execution endpoints 30 per minute per user.
+- Uploaded audio is deleted after transcription, including when transcription fails.
+
+## 13. Error handling and logging
+
+- Each request gets a request ID, returned in the `X-Request-ID` header and included in error bodies.
+- Structured JSON logs. Sarvam call logs include model, latency, and status only.
+- Domain errors (`ValidationError`, `NotFound`, `InvalidTransition`, `ToolError`, `SarvamError`) map to HTTP codes in one handler.
+
+## 14. Testing strategy
+
+- Unit: state machine transitions (valid and invalid), registry validation, path safety, planner packing, procrastination rules, Pydantic schemas.
+- Integration: FastAPI test client against in-memory repository, with Sarvam HTTP mocked by recorded fixtures. Covers intake to plan to approval to execution to completion.
+- Contract: one live smoke test marked `live`, skipped unless `SARVAM_API_KEY` is set, that runs the intake call.
+- Frontend: component tests for the approval gate and task status display, plus one Playwright test for the demo scenario with the backend mocked.
+
+## 15. Deployment (later, after approval)
+
+- Backend packaged for Lambda with Mangum, or run on a small container service. Decision made at deployment time with the user.
+- API Gateway in front. DynamoDB on-demand. CloudWatch logs and alarms on error rate.
+- Infrastructure defined in AWS CDK (TypeScript), as the user's AWS rules require. No changes to existing AWS resources without approval.
+- Before deployment: the region, monthly cost estimate, and teardown command are presented for approval.
+
+## 16. Architecture diagram
+
+Shown in section 1. A rendered diagram goes in `docs/architecture.md` during implementation.
