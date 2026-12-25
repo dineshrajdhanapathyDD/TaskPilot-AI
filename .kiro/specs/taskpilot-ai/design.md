@@ -233,3 +233,42 @@ Errors use one shape: `{"error": {"code": "...", "message": "...", "request_id":
 ## 16. Architecture diagram
 
 Shown in section 1. A rendered diagram goes in `docs/architecture.md` during implementation.
+
+## 17. Sarvam confirmed formats (task 0.3)
+Checked against docs.sarvam.ai on the phase 0 date. No live Sarvam call was made for this section. Each feature below stays unverified against the live key until its phase check runs.
+
+### Prism decisions (Q1)
+- Model ID `sarvam-prism`. Endpoint `POST https://api.sarvam.ai/v2/systemone`, synchronous JSON, no streaming, no images.
+- Python SDK: `client.decisions.create(model="sarvam-prism", state=<str|dict|list>, questions={...})`. Docs require `sarvamai` 0.1.43 or later. The installed 0.1.52 exposes this method.
+- Question types: `noul` (yes/no, answer `noul` is the probability of yes), `choice` (criteria is a dict of option ID to description, 2 to 255 options, answer `choice`, `confidence`, `probabilities`), `score` (criteria is a list of levels, 2 to 10, answer `score`, `probabilities`, `legend`).
+- Question keys accepted: `type`, `instructions`, `criteria`. Any other key returns 422.
+- Limits: 32,768 tokens per question, 60-second timeout. Retry 429, 502 and 503 with backoff. Do not retry other 4xx.
+- Use for priority scoring: act automatically when the top probability is at least 0.9. Send lower answers to the 105B fallback (R4.2).
+- Cost: 4 rupees per 1M input tokens, 0 per 1M output tokens.
+
+### Chat models
+- Model IDs `sarvam-105b` (structured tasks) and `sarvam-105b-conversations` (short replies), as in section 3.
+- The docs' agent guidance names `client.chat.completions_v2(...)` for Token Factory models on `/v2`. `hello_sarvam.py` uses the older `client.chat.completions(...)` with `sarvam-105b-conversations`, which works.
+- Not confirmed in this check: whether `response_format` with a JSON schema is supported on the `/v2` path. Check it in task 1.3 before relying on it. Until then, parse the reply with Pydantic and retry once on failure (R2.5).
+
+### Saaras speech to text (Q2)
+- Model ID `saaras:v4`. Do not use `saaras:v3` (legacy).
+- Endpoint `POST https://api.sarvam.ai/speech-to-text`, `multipart/form-data`, header `api-subscription-key`.
+- Python SDK: `client.speech_to_text.transcribe(file=<file object>, model="saaras:v4", mode="transcribe")`. Modes: `transcribe`, `translate`, `verbatim`, `translit`, `codemix`.
+- Accepted formats include WebM, WAV, MP3, OGG/Opus, M4A/MP4, FLAC and AAC. The design allows webm, wav, mp3 and ogg, which is a subset.
+- Limit: 30 seconds of audio per REST request. Longer audio needs the Batch API, which this project does not use. The 5 MB upload cap in section 10 stays.
+- Response fields: `request_id`, `transcript`, `language_code`, `language_probability`.
+- Errors: 400 for bad input, 403 for a bad key, 429 and 503 are retryable.
+
+### Bulbul text to speech (Q2)
+- Model ID `bulbul:v4-flash`. Set `model` explicitly, because the API default is `bulbul:v3`.
+- Endpoint `POST https://api.sarvam.ai/text-to-speech`, JSON, header `api-subscription-key`.
+- Python SDK: `client.text_to_speech.convert(text=..., language_code=..., model="bulbul:v4-flash", speaker=...)`.
+- Speaker IDs for v4 are persona IDs from the voices catalog. Verified examples in the docs: `simran_en_customer`, `ishita_hi_devotional`, and the default `shubh_enhi_ads`. Choose a Hindi and a Tamil persona from the catalog before coding task 6.2.
+- Language codes used by the app: `en-IN`, `hi-IN`, `ta-IN`.
+- Response is JSON with `request_id` and `audios`, an array of base64 strings. The default format is WAV, set by `output_audio_codec`. The backend decodes the base64 and returns the bytes.
+- Limit: 2,500 characters per REST request. Sample rates on REST are 8000 to 48000 Hz. The default is 22050 Hz.
+
+### Open items from this check
+- Prism, Saaras and Bulbul have not been called live with this key. Each runs only behind its phase check, and Prism stays behind `PRISM_ENABLED=false` until task 5.2 is verified.
+- The response shape for `completions_v2` with a JSON schema is open. Settle it in task 1.3.

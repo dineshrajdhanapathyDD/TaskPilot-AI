@@ -1,1 +1,13 @@
 .env
+.env.*
+!.env.example
+data/
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+*.egg-info/
+backend/build/
+backend/dist/
+frontend/dist/

@@ -7,9 +7,9 @@ Status key: [ ] not started, [x] done.
 ## Phase 0: Spec and setup
 - [x] 0.1 Confirm defaults (FastAPI, DynamoDB, .ics and Markdown files, email/JWT auth, React stack, English/Hindi/Tamil).
 - [x] 0.2 Write requirements.md, design.md, tasks.md.
-- [ ] 0.3 Confirm Sarvam Prism decisions request format (Q1) and Saaras/Bulbul model IDs and audio formats (Q2) from docs. Record results in design.md.
-- [ ] 0.4 Create `backend/` and `frontend/` skeletons with `.env.example`, `pyproject.toml`, `package.json`. Extend `.gitignore` for `node_modules`, `data/`, `__pycache__`.
-- [ ] 0.5 Phase 0 review: confirm skeleton runs (`uvicorn` health check, `vite` dev page).
+- [x] 0.3 Confirm Sarvam Prism decisions request format (Q1) and Saaras/Bulbul model IDs and audio formats (Q2) from docs. Record results in design.md.
+- [x] 0.4 Create `backend/` and `frontend/` skeletons with `.env.example`, `pyproject.toml`, `package.json`. Extend `.gitignore` for `node_modules`, `data/`, `__pycache__`.
+- [x] 0.5 Phase 0 review: confirm skeleton runs (`uvicorn` health check, `vite` dev page).
 
 ## Phase 1: Backend core and Sarvam client
 - [ ] 1.1 Settings with pydantic-settings. Required JWT secret outside tests. Sarvam key read from env only (R12.1).
