@@ -272,3 +272,5 @@ Checked against docs.sarvam.ai on the phase 0 date. No live Sarvam call was made
 ### Open items from this check
 - Prism, Saaras and Bulbul have not been called live with this key. Each runs only behind its phase check, and Prism stays behind `PRISM_ENABLED=false` until task 5.2 is verified.
 - The response shape for `completions_v2` with a JSON schema is open. Settle it in task 1.3.
+- Retries: the SDK built-in retries are off (`request_options={"max_retries": 0}`), so `SarvamClient` applies the only retry policy: 429 and 5xx, 2 retries with 1 s and 2 s delays. Timeouts and connection errors are not retried.
+- Phase 1 live check: one `sarvam-105b` chat call passed. `response_format` on `/v2` is still unconfirmed and stays open for task 3.1.

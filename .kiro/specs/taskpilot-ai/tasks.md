@@ -12,11 +12,11 @@ Status key: [ ] not started, [x] done.
 - [x] 0.5 Phase 0 review: confirm skeleton runs (`uvicorn` health check, `vite` dev page).
 
 ## Phase 1: Backend core and Sarvam client
-- [ ] 1.1 Settings with pydantic-settings. Required JWT secret outside tests. Sarvam key read from env only (R12.1).
-- [ ] 1.2 Error model and handler, request ID middleware, structured logging (R13.1, R13.2).
-- [ ] 1.3 `SarvamClient` wrapping `sarvamai`: chat completions, retry with backoff for 429/5xx, logging without secrets (R13.1).
-- [ ] 1.4 Live smoke test for chat call, marked `live`.
-- [ ] 1.5 Unit tests for client retry and log redaction.
+- [x] 1.1 Settings with pydantic-settings. Required JWT secret outside tests. Sarvam key read from env only (R12.1).
+- [x] 1.2 Error model and handler, request ID middleware, structured logging (R13.1, R13.2).
+- [x] 1.3 `SarvamClient` wrapping `sarvamai`: chat completions, retry with backoff for 429/5xx, logging without secrets (R13.1).
+- [x] 1.4 Live smoke test for chat call, marked `live`.
+- [x] 1.5 Unit tests for client retry and log redaction.
 
 ## Phase 2: Auth and storage
 - [ ] 2.1 Repository interface and in-memory implementation.
