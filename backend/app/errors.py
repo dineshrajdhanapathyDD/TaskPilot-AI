@@ -3,6 +3,7 @@ import logging
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from slowapi.errors import RateLimitExceeded
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 logger = logging.getLogger("app.errors")
@@ -28,6 +29,24 @@ class NotFound(AppError):
     status_code = 404
     code = "not_found"
     default_message = "Not found."
+
+
+class Unauthorized(AppError):
+    status_code = 401
+    code = "unauthorized"
+    default_message = "Sign in to continue."
+
+
+class Conflict(AppError):
+    status_code = 409
+    code = "conflict"
+    default_message = "That record already exists."
+
+
+class RateLimited(AppError):
+    status_code = 429
+    code = "rate_limited"
+    default_message = "Too many attempts. Try again later."
 
 
 class InvalidTransition(AppError):
@@ -85,6 +104,13 @@ async def _http_handler(request: Request, exc: StarletteHTTPException) -> JSONRe
     )
 
 
+async def _rate_limit_handler(request: Request, exc: RateLimitExceeded) -> JSONResponse:
+    return JSONResponse(
+        status_code=429,
+        content=_error_body(request, "rate_limited", RateLimited.default_message),
+    )
+
+
 async def _unhandled_handler(request: Request, exc: Exception) -> JSONResponse:
     logger.error(
         "unhandled_error",
@@ -101,4 +127,5 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(AppError, _app_error_handler)
     app.add_exception_handler(RequestValidationError, _validation_handler)
     app.add_exception_handler(StarletteHTTPException, _http_handler)
+    app.add_exception_handler(RateLimitExceeded, _rate_limit_handler)
     app.add_exception_handler(Exception, _unhandled_handler)

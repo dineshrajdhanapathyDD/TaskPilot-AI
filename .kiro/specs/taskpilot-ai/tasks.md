@@ -19,11 +19,11 @@ Status key: [ ] not started, [x] done.
 - [x] 1.5 Unit tests for client retry and log redaction.
 
 ## Phase 2: Auth and storage
-- [ ] 2.1 Repository interface and in-memory implementation.
-- [ ] 2.2 DynamoDB implementation with single-table keys, GSI1, and conditional email write (section 4).
-- [ ] 2.3 Register and login with bcrypt and JWT. Rate limit login (R1.1, R1.2, R1.4, R12.3).
-- [ ] 2.4 Authorization checks so users only reach their own records (R1.3). Tests for cross-user access returning 404.
-- [ ] 2.5 Phase 2 review: security check on auth, run tests.
+- [x] 2.1 Repository interface and in-memory implementation.
+- [x] 2.2 DynamoDB implementation with single-table keys, GSI1, and conditional email write (section 4).
+- [x] 2.3 Register and login with bcrypt and JWT. Rate limit login (R1.1, R1.2, R1.4, R12.3).
+- [x] 2.4 Authorization checks so users only reach their own records (R1.3). Tests for cross-user access returning 404.
+- [x] 2.5 Phase 2 review: security check on auth, run tests.
 
 ## Phase 3: Task intake and breakdown
 - [ ] 3.1 Intake schema and 105B prompt returning structured tasks. One retry on schema failure, then error with nothing saved (R2.2, R2.5).

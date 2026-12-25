@@ -46,6 +46,12 @@ class Settings(BaseSettings):
                 )
         return self
 
+    @model_validator(mode="after")
+    def require_table_name_for_dynamodb(self) -> "Settings":
+        if self.storage_backend == "dynamodb" and not self.dynamodb_table_name:
+            raise ValueError("DYNAMODB_TABLE_NAME must be set when STORAGE_BACKEND=dynamodb.")
+        return self
+
 
 @lru_cache
 def get_settings() -> Settings:

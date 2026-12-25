@@ -21,6 +21,11 @@ def test_development_accepts_long_jwt_secret() -> None:
     assert settings.jwt_access_minutes == 15
 
 
+def test_dynamodb_backend_requires_table_name() -> None:
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, app_env="test", storage_backend="dynamodb")
+
+
 def test_test_env_allows_empty_jwt_secret() -> None:
     settings = Settings(_env_file=None, app_env="test")
     assert settings.jwt_secret.get_secret_value() == ""

@@ -101,6 +101,12 @@ GSI1 (`GSI1PK = USER#<user_id>#STATUS#<status>`, `GSI1SK = <deadline or created_
 
 Email lookup uses a separate item: PK `EMAIL#<email>`, SK `USER`, which stores `user_id`. Registration uses a conditional write so two accounts cannot claim the same email.
 
+Phase 2 implementation notes:
+- `POST /auth/register` returns 201 with a token, so the client does not need a second call. A duplicate email returns 409 `conflict`. That reveals that an address is registered. This is a known trade-off.
+- Login is limited per IP (slowapi, 5 per minute) and per normalized email (`limits` fixed window, 5 per minute). Both return 429 `rate_limited`. Counters live in process memory, so they reset on restart and are not shared across instances.
+- Unknown emails and wrong passwords return the same 401 and take about the same time, because the unknown-email path also runs a bcrypt check.
+- Each request loads the signed-in user from storage, so a token for a deleted user stops working.
+
 ## 5. Execution state machine [R5.1, R5.2, R5.8]
 
 ```
