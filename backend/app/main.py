@@ -7,6 +7,7 @@ from app.api.goals import router as goals_router
 from app.api.intake import router as intake_router
 from app.api.planner import router as planner_router
 from app.api.tasks import router as tasks_router
+from app.api.voice import router as voice_router
 from app.config import Settings, get_settings
 from app.errors import register_error_handlers
 from app.logging_setup import configure_logging
@@ -37,6 +38,7 @@ def create_app(settings: Settings | None = None, sarvam: SarvamClient | None = N
     app.include_router(planner_router)
     app.include_router(tasks_router)
     app.include_router(dashboard_router)
+    app.include_router(voice_router)
 
     @app.get("/health")
     def health() -> dict[str, str]:

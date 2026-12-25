@@ -37,6 +37,18 @@ class Unauthorized(AppError):
     default_message = "Sign in to continue."
 
 
+class PayloadTooLarge(AppError):
+    status_code = 413
+    code = "payload_too_large"
+    default_message = "The file is too large."
+
+
+class UnsupportedMediaType(AppError):
+    status_code = 415
+    code = "unsupported_media_type"
+    default_message = "That file type is not supported."
+
+
 class Conflict(AppError):
     status_code = 409
     code = "conflict"

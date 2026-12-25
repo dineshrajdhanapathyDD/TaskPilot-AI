@@ -4,7 +4,11 @@ import json
 from pathlib import Path
 from typing import Any
 
+import httpx
 from fastapi.testclient import TestClient
+from sarvamai import SarvamAI
+
+from app.sarvam.client import SarvamClient
 
 FIXTURE_DIR = Path(__file__).parent / "fixtures" / "sarvam"
 SARVAM_TEST_KEY = "test-key-REDACTME-fixtures"
@@ -77,6 +81,23 @@ class FakeClient:
         if isinstance(item, BaseException):
             raise item
         return json.dumps(item)
+
+
+def scripted_http_sarvam(
+    *responses: tuple[int, dict[str, Any]],
+) -> tuple[SarvamClient, list[httpx.Request]]:
+    """A real SarvamClient whose HTTP layer answers with (status, JSON body) pairs in order.
+    The last pair repeats. Every request is recorded. Retry sleeps are skipped."""
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        status, body = responses[min(len(seen), len(responses)) - 1]
+        return httpx.Response(status, json=body)
+
+    http = httpx.Client(transport=httpx.MockTransport(handler))
+    sdk = SarvamAI(api_subscription_key=SARVAM_TEST_KEY, httpx_client=http)
+    return SarvamClient(SARVAM_TEST_KEY, sdk=sdk, sleep=lambda _: None), seen
 
 
 def batch_reply(*pairs: tuple[str, str]) -> dict[str, Any]:

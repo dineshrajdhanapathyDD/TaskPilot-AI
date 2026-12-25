@@ -1,3 +1,4 @@
+import base64
 import logging
 import time
 from collections.abc import Callable, Sequence
@@ -13,8 +14,17 @@ DEFAULT_RETRY_DELAYS: tuple[float, ...] = (1.0, 2.0)
 PRISM_MODEL = "sarvam-prism"
 # Prism retries only these statuses (design section Prism decisions).
 PRISM_RETRY_STATUSES = frozenset({429, 502, 503})
+# Saaras retries only these statuses (design section Saaras speech to text).
+STT_MODEL = "saaras:v4"
+STT_RETRY_STATUSES = frozenset({429, 503})
+# Set explicitly. The API default model is bulbul:v3 (design section Bulbul).
+TTS_MODEL = "bulbul:v4-flash"
 def _is_retryable(status: object) -> bool:
     return status == 429 or (isinstance(status, int) and 500 <= status <= 599)
+def _is_stt_retryable(status: object) -> bool:
+    return status in STT_RETRY_STATUSES
+
+
 def _is_prism_retryable(status: object) -> bool:
     return status in PRISM_RETRY_STATUSES
 class SarvamClient:
@@ -70,6 +80,53 @@ class SarvamClient:
             _is_prism_retryable,
         )
         return self._decision_answers(response, questions)
+    def transcribe(
+        self,
+        audio: bytes,
+        *,
+        filename: str,
+        content_type: str,
+    ) -> tuple[str, str | None]:
+        """Transcribe one audio clip with Saaras. Returns (transcript, detected language code).
+        The language code is None when the service does not report one."""
+        response = self._call(
+            STT_MODEL,
+            lambda: self._sdk.speech_to_text.transcribe(
+                file=(filename, audio, content_type),
+                model=STT_MODEL,
+                mode="transcribe",
+                request_options={"max_retries": 0},
+            ),
+            _is_stt_retryable,
+        )
+        transcript = getattr(response, "transcript", None)
+        if not isinstance(transcript, str):
+            raise SarvamError("The AI service returned an unexpected transcript.")
+        language = getattr(response, "language_code", None)
+        return transcript, language if isinstance(language, str) else None
+
+    def speak(self, text: str, *, language_code: str, speaker: str) -> bytes:
+        """Synthesize speech with Bulbul. Returns WAV bytes (the API default codec)."""
+        response = self._call(
+            TTS_MODEL,
+            lambda: self._sdk.text_to_speech.convert(
+                text=text,
+                language_code=language_code,
+                speaker=speaker,
+                model=TTS_MODEL,
+                output_audio_codec="wav",
+                request_options={"max_retries": 0},
+            ),
+            _is_retryable,
+        )
+        try:
+            audio = base64.b64decode(response.audios[0], validate=True)
+        except (AttributeError, IndexError, TypeError, ValueError):
+            raise SarvamError("The AI service returned unexpected audio.") from None
+        if not audio:
+            raise SarvamError("The AI service returned unexpected audio.")
+        return audio
+
     def _call(
         self,
         model: str,

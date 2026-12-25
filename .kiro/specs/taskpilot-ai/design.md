@@ -286,7 +286,7 @@ Checked against docs.sarvam.ai on the phase 0 date. No live Sarvam call was made
 - Limit: 2,500 characters per REST request. Sample rates on REST are 8000 to 48000 Hz. The default is 22050 Hz.
 
 ### Open items from this check
-- Prism: verified live in phase 5 with one `decisions.create` call (a `choice` question). The app reads `PRISM_ENABLED`, which stays `false` in `.env.example`. Saaras and Bulbul have not been called live with this key.
+- Prism: verified live in phase 5 with one `decisions.create` call (a `choice` question). The app reads `PRISM_ENABLED`, which stays `false` in `.env.example`. Saaras and Bulbul were called live in phase 6 (see "Phase 6 decisions").
 
 ### Phase 5 decisions
 - Priority: fixed rules set a baseline from deadline and estimate (`rule_priority`). Prism scores every open task without an override in one request, one choice question per task. A top probability below 0.9, a Prism failure, or `PRISM_ENABLED=false` sends those tasks to one Sarvam 105B batch. Each task that used the fallback gets a LogEntry with the reason. Without a Sarvam client, the rules apply and the LogEntry says so. A priority set through `PATCH /tasks/{id}` sets `priority_override` and is never re-scored.
@@ -313,3 +313,14 @@ Phase 4 implementation notes:
 - Execution routes share a limit of 30 per minute per user (`execution_user_limit`). `POST /executions` also counts against the Sarvam limit.
 - Approval runs tools inside the HTTP request. A batch of 5 with retries can take up to about 35 seconds. Move this to a background worker if batches grow.
 - Not in this phase: Prism (Phase 5), a task list endpoint, and any live Sarvam check of the proposal call. The proposal path is covered by mocked tests only.
+
+### Phase 6 decisions
+- Task 6.3 recheck: the Saaras and Bulbul details in sections "Saaras speech to text (Q2)" and "Bulbul text to speech (Q2)" were checked again against the API reference pages (`speech-to-text/transcribe` and `text-to-speech/convert`) and the SDK in `sarvamai` 0.1.52. They match. Nothing was changed.
+- Speech input is the raw request body. `POST /voice/transcribe` takes the recording as the body, and `Content-Type` gives its format (`audio/webm` with optional parameters, `audio/wav`, `audio/mpeg`, `audio/mp3`, `audio/ogg`). Multipart was not used, so no `python-multipart` dependency was added.
+- Size: the declared `Content-Length` is checked first (413 above 5 MB). The streamed bytes are counted as well, so a body without a length header is also capped. Other types return 415. An empty body returns 422.
+- Upload handling: the audio stays in memory for that one request and is passed to Saaras as a multipart part. Nothing is written to disk, so there is no upload file to delete. Tests check the error and success paths, and the logs hold no audio.
+- Saaras: `saaras:v4`, `mode=transcribe`. `language_code` is left out, so the service detects the language. Retries apply to 429 and 503 only.
+- Bulbul: `bulbul:v4-flash`, `output_audio_codec=wav`. Personas: English `simran_en_customer`, Hindi `shubh_hi_customer`, Tamil `nila_ta_customer`. All three are in the docs catalog. Hindi and Tamil were accepted in one live call each.
+- Summary text: built from the stored plan for today (UTC date), with no model call. Only the profile's `lang_voice` is spoken. If it is missing or unknown, English is used. The text stops at 2,500 characters, dropping trailing items. The Hindi and Tamil wording is a first draft and needs review by a native speaker.
+- Live calls in phase 6: one Saaras transcription and three Bulbul calls (one round trip for English, then Hindi and Tamil speaker checks).
+- Not built: the `/settings` endpoint that sets `lang_voice` is not in this phase. Until it exists, the summary speaks English unless the profile is set by other means.

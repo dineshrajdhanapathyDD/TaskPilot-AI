@@ -55,11 +55,11 @@ Status key: [ ] not started, [x] done.
 - [x] 5.7 Phase 5 review: run tests, check planner output against the demo scenario.
 
 ## Phase 6: Voice
-- [ ] 6.1 `POST /voice/transcribe` with MIME and size validation, Saaras call, deletion of upload in all paths (R2.3, R12.4).
-- [ ] 6.2 `POST /voice/summary` with Bulbul, language from user setting, no audio in other languages (R9.1 to R9.3).
-- [ ] 6.3 Confirm Saaras and Bulbul formats and IDs from docs (Q2) before coding if not done in 0.3.
-- [ ] 6.4 Live smoke tests for transcription and TTS, marked `live`.
-- [ ] 6.5 Phase 6 review: check uploads are deleted, check logs contain no audio.
+- [x] 6.1 `POST /voice/transcribe` with MIME and size validation, Saaras call, deletion of upload in all paths (R2.3, R12.4).
+- [x] 6.2 `POST /voice/summary` with Bulbul, language from user setting, no audio in other languages (R9.1 to R9.3).
+- [x] 6.3 Confirm Saaras and Bulbul formats and IDs from docs (Q2) before coding if not done in 0.3.
+- [x] 6.4 Live smoke tests for transcription and TTS, marked `live`.
+- [x] 6.5 Phase 6 review: check uploads are deleted, check logs contain no audio.
 
 ## Phase 7: Frontend
 - [ ] 7.1 Vite app with Tailwind, typed API client, i18n files for en, hi, ta, theme provider (R11.2, NFR3).
