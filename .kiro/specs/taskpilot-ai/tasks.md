@@ -78,11 +78,11 @@ Status key: [ ] not started, [x] done.
 - [x] 7.14 Phase 7 review: run the app in a browser, check each page, check responsive layout at 360 px.
 
 ## Phase 8: Demo and documentation
-- [ ] 8.1 Playwright test for the demo scenario with backend mocked (section 6 of requirements).
-- [ ] 8.2 README: install steps, env setup, run commands, tests.
-- [ ] 8.3 `docs/architecture.md` with the diagram.
-- [ ] 8.4 Demo script and deployment guide, including cost estimate and teardown command.
-- [ ] 8.5 Final review: full test run, security checklist, docs match code.
+- [x] 8.1 Playwright test for the demo scenario with backend mocked (section 6 of requirements).
+- [x] 8.2 README: install steps, env setup, run commands, tests.
+- [x] 8.3 `docs/architecture.md` with the diagram.
+- [x] 8.4 Demo script and deployment guide, including cost estimate and teardown command.
+- [x] 8.5 Final review: full test run, security checklist, docs match code.
 
 ## Phase 9: Deployment (only after approval)
 - [ ] 9.1 Ask for region, monthly cost ceiling, and deployment target. Do nothing in AWS until approved.

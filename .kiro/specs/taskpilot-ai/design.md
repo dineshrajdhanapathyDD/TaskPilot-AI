@@ -335,3 +335,10 @@ Phase 4 implementation notes:
 - Voice: recording stops at 30 seconds (Saaras REST limit). Only WebM, WAV, MP3 and OGG are sent. Browsers that record only MP4 (some iOS versions) get the backend's 415 message.
 - i18n: English is the source of keys. Hindi and Tamil strings are first drafts and need review by a native speaker.
 - Browser check (phase 7 review): run on the built app against the backend without a Sarvam client. Desktop and 360 px were checked for every page. No page scrolls sideways at 360 px. Voice recording and the approval flow with a live proposal were not checked in the browser, because they need the microphone or live Sarvam calls.
+
+### Phase 8 decisions
+- Demo test: rontend/e2e/demo.e2e.ts (Playwright 1.66, Chromium 1260) stubs every API route in the browser and walks requirements section 6 through the real UI: intake, plan approval, batch approval, tool outputs, and the spoken summary. It needs no backend and no Sarvam key. Vitest does not pick it up, because the file name ends in .e2e.ts.
+- Playwright is the only dependency added in this phase, because section 2 names it for the one demo E2E.
+- Goal breakdown has an API route but no frontend control yet.
+- SARVAM_CONVERSATION_MODEL is read into settings but no call uses it. Short replies use the chat model. Section 3 is kept as the target, not the state of the code.
+- Documentation: README.md, docs/architecture.md, docs/demo-script.md, docs/deployment.md (not deployed, cost estimate not yet priced, teardown command), docs/security-review.md.

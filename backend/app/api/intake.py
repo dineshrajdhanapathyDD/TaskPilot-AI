@@ -6,7 +6,6 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.agents.intent import (
-    MAX_INTAKE_TASKS,
     MAX_TASK_TITLE,
     MAX_TEXT_FIELD,
     TaskDraft,

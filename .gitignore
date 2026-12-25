@@ -11,3 +11,5 @@ __pycache__/
 backend/build/
 backend/dist/
 frontend/dist/
+frontend/playwright-report/
+frontend/test-results/
