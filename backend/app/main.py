@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 
 from app.api.auth import router as auth_router
+from app.api.executions import router as executions_router
 from app.api.goals import router as goals_router
 from app.api.intake import router as intake_router
 from app.config import Settings, get_settings
@@ -29,6 +30,7 @@ def create_app(settings: Settings | None = None, sarvam: SarvamClient | None = N
     app.include_router(auth_router)
     app.include_router(intake_router)
     app.include_router(goals_router)
+    app.include_router(executions_router)
 
     @app.get("/health")
     def health() -> dict[str, str]:

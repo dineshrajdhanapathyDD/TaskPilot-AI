@@ -33,17 +33,17 @@ Status key: [ ] not started, [x] done.
 - [x] 3.5 Phase 3 review: run tests, one real intake call with the demo sentence, check output.
 
 ## Phase 4: Agent execution engine and tools
-- [ ] 4.1 Execution state machine with allowed-transition table and transactional logging (R5.2, R5.8).
-- [ ] 4.2 Tool registry with Pydantic args and `requires_approval` (R5.3).
-- [ ] 4.3 Tool `create_calendar_event` writing .ics, verified by parsing (R5.4, R5.7).
-- [ ] 4.4 Tool `generate_document` writing Markdown, verified by file check (R5.4, R5.7).
-- [ ] 4.5 Tool `organize_task_list` with bulk-change approval and re-read verification (R5.4, R5.5).
-- [ ] 4.6 Tool `draft_message` storing drafts only, never sending (R5.4).
-- [ ] 4.7 Path safety for all tool file outputs (R12.5). Tests with `../` and absolute path inputs.
-- [ ] 4.8 Execution engine: select next, propose action, approval gate per batch, retry for recoverable errors (R5.6, R6.1 to R6.3).
-- [ ] 4.9 Execution endpoints with batch approve and reject (section 11).
-- [ ] 4.10 Unit tests for every allowed and disallowed transition. Integration test: approve batch, tool runs, status Completed only after verification.
-- [ ] 4.11 Phase 4 review: security review of tool paths and approval checks.
+- [x] 4.1 Execution state machine with allowed-transition table and transactional logging (R5.2, R5.8).
+- [x] 4.2 Tool registry with Pydantic args and `requires_approval` (R5.3).
+- [x] 4.3 Tool `create_calendar_event` writing .ics, verified by parsing (R5.4, R5.7).
+- [x] 4.4 Tool `generate_document` writing Markdown, verified by file check (R5.4, R5.7).
+- [x] 4.5 Tool `organize_task_list` with bulk-change approval and re-read verification (R5.4, R5.5).
+- [x] 4.6 Tool `draft_message` storing drafts only, never sending (R5.4).
+- [x] 4.7 Path safety for all tool file outputs (R12.5). Tests with `../` and absolute path inputs.
+- [x] 4.8 Execution engine: select next, propose action, approval gate per batch, retry for recoverable errors (R5.6, R6.1 to R6.3).
+- [x] 4.9 Execution endpoints with batch approve and reject (section 11).
+- [x] 4.10 Unit tests for every allowed and disallowed transition. Integration test: approve batch, tool runs, status Completed only after verification.
+- [x] 4.11 Phase 4 review: security review of tool paths and approval checks.
 
 ## Phase 5: Planner, priority, procrastination
 - [ ] 5.1 Priority scoring rules and manual override that is never overwritten (R4.1, R4.3).

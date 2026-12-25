@@ -36,6 +36,12 @@ class Settings(BaseSettings):
     aws_region: str = ""
     output_dir: str = "data/outputs"
 
+    @property
+    def output_root(self) -> Path:
+        """Folder for tool outputs. A relative OUTPUT_DIR is taken from the repo root."""
+        path = Path(self.output_dir)
+        return path if path.is_absolute() else REPO_DIR / path
+
     @model_validator(mode="after")
     def require_jwt_secret_outside_tests(self) -> "Settings":
         if self.app_env != "test":

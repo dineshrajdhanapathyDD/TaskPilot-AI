@@ -288,3 +288,18 @@ Checked against docs.sarvam.ai on the phase 0 date. No live Sarvam call was made
 - Decided in phase 3: `response_format` on `/v2` is not used. Structured output comes from a JSON-only prompt plus Pydantic validation with one retry. Nothing in the app depends on the `/v2` JSON schema path, so it stays unverified.
 - Retries: the SDK built-in retries are off (`request_options={"max_retries": 0}`), so `SarvamClient` applies the only retry policy: 429 and 5xx, 2 retries with 1 s and 2 s delays. Timeouts and connection errors are not retried.
 - Phase 1 live check: one `sarvam-105b` chat call passed. `response_format` on `/v2` is still unconfirmed and stays open for task 3.1.
+
+Phase 4 implementation notes:
+- Statuses and the transition table (section 5) live in `app/agents/execution.py`. `is_allowed` refuses Planned to Running unless the tool is read-only. Batches have their own table: Awaiting Approval to Approved or Rejected, both by the user.
+- Every status change is one `apply_changes` call. The record write checks its expected status, and the LogEntry is a conditional put in the same DynamoDB `transact_write_items` call. The memory repository takes a lock and checks every condition before it writes. A stale change raises `InvalidTransition` (409).
+- LogEntry keys are `LOG#<id>#<ts>#<8 hex>`. The random suffix keeps two writes in one clock tick apart. Logs hold statuses, actor and reason, never tool args or output.
+- `query_items` strips key attributes, so records carry their own IDs: `task_id` on tasks (added at intake in this phase), `execution_id` and `batch_id` on executions. Tasks also gain `display_position` from `organize_task_list`.
+- Records added in this phase: execution (`execution_id`, `task_id`, `tool`, `args`, `status`, `batch_id`, `output`, `error`, `retries`, `created_at`, `updated_at`), batch `BATCH#<id>` (`batch_id`, `status`, `execution_ids`, `created_at`, `updated_at`), and draft `DRAFT#<id>` (`recipient_label`, `subject`, `body`, `status` set to `Draft`).
+- `POST /executions` proposes an action for every selected task before it saves anything, so a Sarvam failure leaves no execution behind. Each execution is then created Pending, moved to Planned with a validated tool and args, and then either Failed (unknown tool or bad args), Awaiting Approval (in one batch), or run now (read-only tool).
+- Approve moves the batch and its executions together: batch Approved, executions Running. Each tool then runs. Completed is written only with a verified result, in the same transaction as the task becoming Completed. An `OSError` retries with delays of 1, 2 and 4 seconds. Other errors fail at once.
+- The .ics checker in `tools/calendar_event.py` parses only what the tool writes: one VEVENT, the required properties, and the DTSTART, DTEND and SUMMARY values. No `icalendar` dependency was added, because design section 2 does not list one. A start time with no offset is read as UTC.
+- Path safety: user IDs must be 32 hex characters. File names must match `[a-z0-9][a-z0-9-]{0,99}\.(ics|md)`. The resolved path must sit directly in the user's folder. Names come from the ASCII letters and digits of the title plus 8 random hex characters.
+- `OUTPUT_DIR` is resolved from the repo root when it is relative (`Settings.output_root`).
+- Execution routes share a limit of 30 per minute per user (`execution_user_limit`). `POST /executions` also counts against the Sarvam limit.
+- Approval runs tools inside the HTTP request. A batch of 5 with retries can take up to about 35 seconds. Move this to a background worker if batches grow.
+- Not in this phase: Prism (Phase 5), a task list endpoint, and any live Sarvam check of the proposal call. The proposal path is covered by mocked tests only.

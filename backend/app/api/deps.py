@@ -5,7 +5,7 @@ from fastapi import Depends, Header, Request
 
 from app.config import Settings
 from app.errors import NotFound, RateLimited, SarvamError, Unauthorized
-from app.ratelimit import sarvam_user_limit
+from app.ratelimit import execution_user_limit, sarvam_user_limit
 from app.sarvam.client import SarvamClient
 from app.security import decode_access_token
 from app.storage.base import Repository
@@ -50,6 +50,13 @@ def get_sarvam(request: Request) -> SarvamClient:
 def sarvam_user(user: Annotated[CurrentUser, Depends(current_user)]) -> CurrentUser:
     """Signed-in user, counted against the per-user Sarvam limit."""
     if not sarvam_user_limit.allow(user.user_id):
+        raise RateLimited()
+    return user
+
+
+def execution_user(user: Annotated[CurrentUser, Depends(current_user)]) -> CurrentUser:
+    """Signed-in user, counted against the per-user execution limit."""
+    if not execution_user_limit.allow(user.user_id):
         raise RateLimited()
     return user
 

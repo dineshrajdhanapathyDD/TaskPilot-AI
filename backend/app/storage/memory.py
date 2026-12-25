@@ -1,7 +1,9 @@
 import copy
+import threading
+from collections.abc import Sequence
 from typing import Any
 
-from app.errors import Conflict
+from app.errors import Conflict, InvalidTransition
 from app.storage.base import (
     EMAIL_SK,
     EMAIL_TAKEN_MESSAGE,
@@ -10,7 +12,11 @@ from app.storage.base import (
     PK,
     PROFILE_SK,
     SK,
+    STALE_CHANGE_MESSAGE,
+    Change,
     UserRecord,
+    change_item,
+    change_log_item,
     email_claim_item,
     email_pk,
     strip_keys,
@@ -25,6 +31,7 @@ class MemoryRepository:
 
     def __init__(self) -> None:
         self._items: dict[tuple[str, str], dict[str, Any]] = {}
+        self._lock = threading.Lock()
 
     def create_user(self, user: UserRecord) -> None:
         claim = email_claim_item(user)
@@ -58,6 +65,28 @@ class MemoryRepository:
         if gsi1 is not None:
             item[GSI1_PK], item[GSI1_SK] = gsi1
         self._items[(item[PK], sk)] = item
+
+    def apply_changes(self, user_id: str, changes: Sequence[Change]) -> None:
+        pk = user_pk(user_id)
+        with self._lock:
+            # Check every condition before writing, so a failed change leaves no partial update.
+            for change in changes:
+                if not self._matches_expected(pk, change):
+                    raise InvalidTransition(STALE_CHANGE_MESSAGE)
+                log = change_log_item(user_id, change)
+                if log is not None and (pk, log[SK]) in self._items:
+                    raise InvalidTransition(STALE_CHANGE_MESSAGE)
+            for change in changes:
+                self._items[(pk, change.sk)] = copy.deepcopy(change_item(user_id, change))
+                log = change_log_item(user_id, change)
+                if log is not None:
+                    self._items[(pk, log[SK])] = copy.deepcopy(log)
+
+    def _matches_expected(self, pk: str, change: Change) -> bool:
+        existing = self._items.get((pk, change.sk))
+        if change.expected_status is None:
+            return existing is None
+        return existing is not None and existing.get("status") == change.expected_status
 
     def get_item(self, user_id: str, sk: str) -> dict[str, Any] | None:
         item = self._items.get((user_pk(user_id), sk))

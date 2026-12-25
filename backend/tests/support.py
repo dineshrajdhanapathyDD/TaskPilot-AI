@@ -40,3 +40,8 @@ def sign_up(client: TestClient, email: str) -> dict[str, str]:
         "access_token"
     ]
     return {"Authorization": f"Bearer {token}"}
+
+
+def proposal_reply(tool: str, args: dict[str, Any]) -> dict[str, Any]:
+    """A chat response in which the model proposes one tool and its arguments."""
+    return chat_envelope({"tool": tool, "args": args})

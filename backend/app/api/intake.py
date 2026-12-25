@@ -89,6 +89,7 @@ def intake_save(
         task_id = uuid4().hex
         deadline = draft.deadline.isoformat() if draft.deadline else None
         attrs: dict[str, Any] = {
+            "task_id": task_id,
             "goal_id": goal_id,
             "title": draft.title,
             "description": draft.description,

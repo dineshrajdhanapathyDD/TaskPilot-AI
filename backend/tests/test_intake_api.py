@@ -193,14 +193,14 @@ def test_save_stores_goal_and_tasks_with_open_status(build_client: ClientBuilder
     assert goal["title"] == "Prepare for AWS exam"
     assert goal["status"] == "Active"
     stored = _task_records(repo, user_id)
-    assert [task["title"] for task in stored] == [
-        "Prepare for AWS exam",
-        "Organize study schedule",
-    ]
+    # Task SKs are random IDs, so the stored order is not the saved order. Match by title.
+    by_title = {task["title"]: task for task in stored}
+    assert sorted(by_title) == sorted(["Prepare for AWS exam", "Organize study schedule"])
     assert all(task["status"] == "Pending" for task in stored)
-    assert stored[0]["deadline"] == "2025-12-30"
-    assert stored[1]["deadline"] is None
+    assert by_title["Prepare for AWS exam"]["deadline"] == "2025-12-30"
+    assert by_title["Organize study schedule"]["deadline"] is None
     assert all(task["goal_id"] == saved["goal_id"] for task in stored)
+    assert {task["task_id"] for task in stored} == {task["task_id"] for task in saved["tasks"]}
     open_tasks = repo.query_gsi1(f"USER#{user_id}#STATUS#Pending")
     assert len(open_tasks) == 2
 

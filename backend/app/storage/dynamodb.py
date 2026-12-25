@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from decimal import Decimal
 from typing import Any
 
@@ -5,7 +6,7 @@ from boto3.dynamodb.conditions import Key
 from boto3.dynamodb.types import TypeSerializer
 from botocore.exceptions import ClientError
 
-from app.errors import Conflict
+from app.errors import Conflict, InvalidTransition
 from app.storage.base import (
     EMAIL_SK,
     EMAIL_TAKEN_MESSAGE,
@@ -14,7 +15,11 @@ from app.storage.base import (
     PK,
     PROFILE_SK,
     SK,
+    STALE_CHANGE_MESSAGE,
+    Change,
     UserRecord,
+    change_item,
+    change_log_item,
     email_claim_item,
     email_pk,
     strip_keys,
@@ -25,6 +30,7 @@ from app.storage.base import (
 
 GSI1_INDEX = "GSI1"
 _UNIQUE_KEY_CONDITION = "attribute_not_exists(PK)"
+_STATUS_CONDITION = "#status = :expected"
 
 
 def _to_dynamo(value: Any) -> Any:
@@ -108,6 +114,53 @@ class DynamoDBRepository:
         if gsi1 is not None:
             item[GSI1_PK], item[GSI1_SK] = gsi1
         self._table.put_item(Item=_to_dynamo(item))
+
+    def apply_changes(self, user_id: str, changes: Sequence[Change]) -> None:
+        """One transact_write_items call. Each record write checks its expected status, and
+        each LogEntry must be new, so a stale or repeated transition is cancelled as a whole."""
+        if not changes:
+            return
+        transact_items: list[dict[str, Any]] = []
+        for change in changes:
+            if change.expected_status is None:
+                condition, names, values = _UNIQUE_KEY_CONDITION, {}, {}
+            else:
+                condition = _STATUS_CONDITION
+                names = {"#status": "status"}
+                values = {":expected": {"S": change.expected_status}}
+            transact_items.append(
+                self._put_request(change_item(user_id, change), condition, names, values)
+            )
+            log = change_log_item(user_id, change)
+            if log is not None:
+                transact_items.append(self._put_request(log, _UNIQUE_KEY_CONDITION, {}, {}))
+        try:
+            self._client.transact_write_items(TransactItems=transact_items)
+        except ClientError as exc:
+            if exc.response.get("Error", {}).get("Code") != "TransactionCanceledException":
+                raise
+            raise InvalidTransition(STALE_CHANGE_MESSAGE) from None
+
+    def _put_request(
+        self,
+        item: dict[str, Any],
+        condition: str,
+        names: dict[str, str],
+        values: dict[str, Any],
+    ) -> dict[str, Any]:
+        put: dict[str, Any] = {
+            "TableName": self._table_name,
+            "Item": {
+                key: self._serializer.serialize(value)
+                for key, value in _to_dynamo(item).items()
+            },
+            "ConditionExpression": condition,
+        }
+        if names:
+            put["ExpressionAttributeNames"] = names
+        if values:
+            put["ExpressionAttributeValues"] = values
+        return {"Put": put}
 
     def get_item(self, user_id: str, sk: str) -> dict[str, Any] | None:
         item = self._get_raw(user_pk(user_id), sk)

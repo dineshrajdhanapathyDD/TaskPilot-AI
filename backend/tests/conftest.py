@@ -1,5 +1,6 @@
 import os
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -48,11 +49,16 @@ def scripted_sarvam() -> Callable[..., tuple[SarvamClient, list[httpx.Request]]]
 
 
 @pytest.fixture
-def build_client() -> Callable[..., tuple[TestClient, Repository]]:
-    """Build the app with in-memory storage. Returns the test client and the repository."""
+def build_client(tmp_path: Path) -> Callable[..., tuple[TestClient, Repository]]:
+    """Build the app with in-memory storage. Tool outputs go to 	mp_path/outputs."""
 
     def build(sarvam: SarvamClient | None = None) -> tuple[TestClient, Repository]:
-        settings = Settings(_env_file=None, app_env="test", jwt_secret=JWT_TEST_SECRET)
+        settings = Settings(
+            _env_file=None,
+            app_env="test",
+            jwt_secret=JWT_TEST_SECRET,
+            output_dir=str(tmp_path / "outputs"),
+        )
         app = create_app(settings, sarvam=sarvam)
         return TestClient(app, raise_server_exceptions=False), app.state.repository
 
