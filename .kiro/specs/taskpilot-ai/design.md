@@ -324,3 +324,14 @@ Phase 4 implementation notes:
 - Summary text: built from the stored plan for today (UTC date), with no model call. Only the profile's `lang_voice` is spoken. If it is missing or unknown, English is used. The text stops at 2,500 characters, dropping trailing items. The Hindi and Tamil wording is a first draft and needs review by a native speaker.
 - Live calls in phase 6: one Saaras transcription and three Bulbul calls (one round trip for English, then Hindi and Tamil speaker checks).
 - Not built: the `/settings` endpoint that sets `lang_voice` is not in this phase. Until it exists, the summary speaks English unless the profile is set by other means.
+
+### Phase 7 decisions
+- Frontend stack: React 19, Vite, Tailwind v4 (@tailwindcss/vite), TanStack Query for server state, Framer Motion, Recharts. eact-router-dom is added for the route guards, and Vitest with Testing Library and jsdom for component tests. Playwright is used through the browser tool for the phase check, not added as a package.
+- Access token is kept in React memory only. A reload asks the user to sign in again. A 401 from the API ends the session and the sign-in page says so.
+- API client: rontend/src/api/. Base URL from VITE_API_URL (default http://localhost:8000). The frontend never holds the Sarvam key.
+- Added to the API surface, as section 11 lists them: GET /tasks (optional status filter) and GET /settings, PUT /settings (UI language, voice language, theme, daily minutes). PUT /settings merges into the profile record and never returns the email or password hash.
+- CORS: the backend allows only FRONTEND_ORIGIN (section 12). X-Request-ID is exposed to the browser.
+- Approval gate: approval is per batch. The UI approves or rejects the whole batch by its ID, as in section 7.
+- Voice: recording stops at 30 seconds (Saaras REST limit). Only WebM, WAV, MP3 and OGG are sent. Browsers that record only MP4 (some iOS versions) get the backend's 415 message.
+- i18n: English is the source of keys. Hindi and Tamil strings are first drafts and need review by a native speaker.
+- Browser check (phase 7 review): run on the built app against the backend without a Sarvam client. Desktop and 360 px were checked for every page. No page scrolls sideways at 360 px. Voice recording and the approval flow with a live proposal were not checked in the browser, because they need the microphone or live Sarvam calls.

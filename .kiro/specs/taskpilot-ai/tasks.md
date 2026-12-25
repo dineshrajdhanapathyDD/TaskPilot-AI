@@ -62,20 +62,20 @@ Status key: [ ] not started, [x] done.
 - [x] 6.5 Phase 6 review: check uploads are deleted, check logs contain no audio.
 
 ## Phase 7: Frontend
-- [ ] 7.1 Vite app with Tailwind, typed API client, i18n files for en, hi, ta, theme provider (R11.2, NFR3).
-- [ ] 7.2 Auth pages, route guards, token handling in memory or secure storage. No Sarvam key in frontend (R12.1).
-- [ ] 7.3 Landing page and responsive shell (NFR2).
-- [ ] 7.4 AI Command Center: text input, MediaRecorder voice input, review-before-save list (R2.1, R2.3, R2.4).
-- [ ] 7.5 Approval gate UI with tool, plain-language args, expected output, approve and reject (R6.1).
-- [ ] 7.6 Agent Activity page showing live status with the six statuses (R5.2).
-- [ ] 7.7 Dashboard with metrics and Recharts weekly progress (R10.1).
-- [ ] 7.8 My Tasks page with overrides and postpone action.
-- [ ] 7.9 Planner page: generate, edit, approve (R7.3, R7.4).
-- [ ] 7.10 History page with filters (R10.2).
-- [ ] 7.11 Settings page: UI language, voice language, theme (R11.1, R11.2).
-- [ ] 7.12 Voice summary playback button (R9.2).
-- [ ] 7.13 Component tests for approval gate and status display.
-- [ ] 7.14 Phase 7 review: run the app in a browser, check each page, check responsive layout at 360 px.
+- [x] 7.1 Vite app with Tailwind, typed API client, i18n files for en, hi, ta, theme provider (R11.2, NFR3).
+- [x] 7.2 Auth pages, route guards, token handling in memory or secure storage. No Sarvam key in frontend (R12.1).
+- [x] 7.3 Landing page and responsive shell (NFR2).
+- [x] 7.4 AI Command Center: text input, MediaRecorder voice input, review-before-save list (R2.1, R2.3, R2.4).
+- [x] 7.5 Approval gate UI with tool, plain-language args, expected output, approve and reject (R6.1).
+- [x] 7.6 Agent Activity page showing live status with the six statuses (R5.2).
+- [x] 7.7 Dashboard with metrics and Recharts weekly progress (R10.1).
+- [x] 7.8 My Tasks page with overrides and postpone action.
+- [x] 7.9 Planner page: generate, edit, approve (R7.3, R7.4).
+- [x] 7.10 History page with filters (R10.2).
+- [x] 7.11 Settings page: UI language, voice language, theme (R11.1, R11.2).
+- [x] 7.12 Voice summary playback button (R9.2).
+- [x] 7.13 Component tests for approval gate and status display.
+- [x] 7.14 Phase 7 review: run the app in a browser, check each page, check responsive layout at 360 px.
 
 ## Phase 8: Demo and documentation
 - [ ] 8.1 Playwright test for the demo scenario with backend mocked (section 6 of requirements).

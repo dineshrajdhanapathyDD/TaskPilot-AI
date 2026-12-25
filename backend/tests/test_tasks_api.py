@@ -29,6 +29,25 @@ def test_postpone_increments_the_counter(build_client) -> None:  # type: ignore[
     assert response.json()["postpone_count"] == 2
 
 
+def test_task_list_returns_own_tasks_and_filters_by_status(build_client) -> None:  # type: ignore[no-untyped-def]
+    client, _ = build_client()
+    headers = sign_up(client, "list@example.com")
+    other = sign_up(client, "list-other@example.com")
+    task_id = save_one(client, headers)
+    save_one(client, other)
+    response = client.get("/tasks", headers=headers)
+    assert response.status_code == 200, response.text
+    tasks = response.json()["tasks"]
+    assert [task["task_id"] for task in tasks] == [task_id]
+    assert client.get("/tasks?status=Completed", headers=headers).json()["tasks"] == []
+    assert len(client.get("/tasks?status=Pending", headers=headers).json()["tasks"]) == 1
+
+
+def test_task_list_needs_a_signed_in_user(build_client) -> None:  # type: ignore[no-untyped-def]
+    client, _ = build_client()
+    assert client.get("/tasks").status_code == 401
+
+
 def test_empty_patch_is_rejected(build_client) -> None:  # type: ignore[no-untyped-def]
     client, _ = build_client()
     headers = sign_up(client, "empty@example.com")
