@@ -47,6 +47,12 @@ def get_sarvam(request: Request) -> SarvamClient:
     return client
 
 
+def get_optional_sarvam(request: Request) -> SarvamClient | None:
+    """The Sarvam client when one is configured. Routes that work without it, such as the
+    planner, use the rules instead."""
+    return request.app.state.sarvam
+
+
 def sarvam_user(user: Annotated[CurrentUser, Depends(current_user)]) -> CurrentUser:
     """Signed-in user, counted against the per-user Sarvam limit."""
     if not sarvam_user_limit.allow(user.user_id):

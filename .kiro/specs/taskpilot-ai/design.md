@@ -203,6 +203,7 @@ Each flag maps to a fixed, encouraging suggestion string in the user's language.
 | PATCH | /tasks/{id} | edit, priority override, postpone |
 | POST | /goals/{id}/breakdown | generate subtasks |
 | POST | /planner/{date}/generate | build plan |
+| GET | /planner/{date} | read plan |
 | PUT | /planner/{date} | edit plan |
 | POST | /planner/{date}/approve | approve plan |
 | POST | /executions | create executions for a batch |
@@ -210,6 +211,7 @@ Each flag maps to a fixed, encouraging suggestion string in the user's language.
 | POST | /executions/batches/{batch_id}/reject | reject batch |
 | GET | /executions | activity and history |
 | GET | /dashboard | metrics |
+| GET | /history | completed tasks and log entries, filters |
 | GET | /settings, PUT /settings | preferences |
 
 Errors use one shape: `{"error": {"code": "...", "message": "...", "request_id": "..."}}` (R13.2).
@@ -284,7 +286,15 @@ Checked against docs.sarvam.ai on the phase 0 date. No live Sarvam call was made
 - Limit: 2,500 characters per REST request. Sample rates on REST are 8000 to 48000 Hz. The default is 22050 Hz.
 
 ### Open items from this check
-- Prism, Saaras and Bulbul have not been called live with this key. Each runs only behind its phase check, and Prism stays behind `PRISM_ENABLED=false` until task 5.2 is verified.
+- Prism: verified live in phase 5 with one `decisions.create` call (a `choice` question). The app reads `PRISM_ENABLED`, which stays `false` in `.env.example`. Saaras and Bulbul have not been called live with this key.
+
+### Phase 5 decisions
+- Priority: fixed rules set a baseline from deadline and estimate (`rule_priority`). Prism scores every open task without an override in one request, one choice question per task. A top probability below 0.9, a Prism failure, or `PRISM_ENABLED=false` sends those tasks to one Sarvam 105B batch. Each task that used the fallback gets a LogEntry with the reason. Without a Sarvam client, the rules apply and the LogEntry says so. A priority set through `PATCH /tasks/{id}` sets `priority_override` and is never re-scored.
+- Planner: candidates are Pending or Planned tasks. Score = priority weight (urgent 40, high 30, medium 20, low 10) + deadline urgency (up to 7) + 1 when the task is Planned. Greedy packing in score order: a task that does not fit moves to tomorrow and the loop continues. Reasons come from one 105B call. If that call fails, rule text is stored instead. Approved plans cannot be regenerated or edited (409).
+- Procrastination: `app/agents/monitoring.py` returns flag codes with a `suggestion_key` (`monitor.*`). The frontend maps the key to its i18n string. The English text is the fallback.
+- Added to the API surface: `GET /planner/{date}`, `GET /history?from&to&status`. `GET /dashboard` also returns the procrastination flags.
+
+### Open items from this check
 - Decided in phase 3: `response_format` on `/v2` is not used. Structured output comes from a JSON-only prompt plus Pydantic validation with one retry. Nothing in the app depends on the `/v2` JSON schema path, so it stays unverified.
 - Retries: the SDK built-in retries are off (`request_options={"max_retries": 0}`), so `SarvamClient` applies the only retry policy: 429 and 5xx, 2 retries with 1 s and 2 s delays. Timeouts and connection errors are not retried.
 - Phase 1 live check: one `sarvam-105b` chat call passed. `response_format` on `/v2` is still unconfirmed and stays open for task 3.1.

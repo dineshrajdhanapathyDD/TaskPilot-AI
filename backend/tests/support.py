@@ -45,3 +45,40 @@ def sign_up(client: TestClient, email: str) -> dict[str, str]:
 def proposal_reply(tool: str, args: dict[str, Any]) -> dict[str, Any]:
     """A chat response in which the model proposes one tool and its arguments."""
     return chat_envelope({"tool": tool, "args": args})
+
+class FakeClient:
+    """Stands in for SarvamClient in tests. Replies are dicts (sent as JSON text) or
+    exceptions (raised). Each call takes the next scripted item."""
+
+    def __init__(
+        self,
+        *,
+        decision: dict[str, tuple[str, dict[str, float]]] | None = None,
+        decide_error: bool = False,
+        chat_replies: list[Any] | None = None,
+    ) -> None:
+        self.decision = decision or {}
+        self.decide_error = decide_error
+        self.chat_replies = list(chat_replies or [])
+        self.decide_calls = 0
+        self.chat_calls = 0
+
+    def decide(self, state: Any, questions: dict[str, Any]) -> dict[str, Any]:
+        from app.errors import SarvamError
+
+        self.decide_calls += 1
+        if self.decide_error:
+            raise SarvamError()
+        return self.decision
+
+    def chat(self, messages: Any, *, model: str) -> str:
+        self.chat_calls += 1
+        item = self.chat_replies.pop(0)
+        if isinstance(item, BaseException):
+            raise item
+        return json.dumps(item)
+
+
+def batch_reply(*pairs: tuple[str, str]) -> dict[str, Any]:
+    """A 105B priority batch reply: one (task ID, priority) pair per task."""
+    return {"priorities": [{"task_id": task_id, "priority": level} for task_id, level in pairs]}

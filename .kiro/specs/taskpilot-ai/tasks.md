@@ -46,13 +46,13 @@ Status key: [ ] not started, [x] done.
 - [x] 4.11 Phase 4 review: security review of tool paths and approval checks.
 
 ## Phase 5: Planner, priority, procrastination
-- [ ] 5.1 Priority scoring rules and manual override that is never overwritten (R4.1, R4.3).
-- [ ] 5.2 Prism decisions call behind `PRISM_ENABLED`, fallback to 105B with a log entry (R4.2). Implement only after 0.3 confirms the format.
-- [ ] 5.3 Deterministic planner packing within `daily_minutes` (R7.1, R7.2).
-- [ ] 5.4 Plan generate, edit, and approve endpoints. Approval sets status and `approved_at` (R7.3, R7.4).
-- [ ] 5.5 Procrastination rules and suggestion strings (R8.1 to R8.4). Unit tests for each threshold.
-- [ ] 5.6 Dashboard metrics endpoint (R10.1). History endpoint with filters (R10.2).
-- [ ] 5.7 Phase 5 review: run tests, check planner output against the demo scenario.
+- [x] 5.1 Priority scoring rules and manual override that is never overwritten (R4.1, R4.3).
+- [x] 5.2 Prism decisions call behind `PRISM_ENABLED`, fallback to 105B with a log entry (R4.2). Implement only after 0.3 confirms the format.
+- [x] 5.3 Deterministic planner packing within `daily_minutes` (R7.1, R7.2).
+- [x] 5.4 Plan generate, edit, and approve endpoints. Approval sets status and `approved_at` (R7.3, R7.4).
+- [x] 5.5 Procrastination rules and suggestion strings (R8.1 to R8.4). Unit tests for each threshold.
+- [x] 5.6 Dashboard metrics endpoint (R10.1). History endpoint with filters (R10.2).
+- [x] 5.7 Phase 5 review: run tests, check planner output against the demo scenario.
 
 ## Phase 6: Voice
 - [ ] 6.1 `POST /voice/transcribe` with MIME and size validation, Saaras call, deletion of upload in all paths (R2.3, R12.4).

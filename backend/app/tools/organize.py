@@ -15,7 +15,7 @@ from app.tools.paths import HEX_ID_PATTERN
 from app.tools.registry import ToolContext, ToolResult, ToolSpec
 
 MAX_TASKS = 50
-PRIORITY_RANK = {"high": 0, "medium": 1, "low": 2}
+PRIORITY_RANK = {"urgent": 0, "high": 1, "medium": 2, "low": 3}
 MISSING_TASK_MESSAGE = "A task in the list was not found."
 VERIFY_FAILED_MESSAGE = "The new task order could not be verified."
 
