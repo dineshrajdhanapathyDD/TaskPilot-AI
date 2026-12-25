@@ -26,11 +26,11 @@ Status key: [ ] not started, [x] done.
 - [x] 2.5 Phase 2 review: security check on auth, run tests.
 
 ## Phase 3: Task intake and breakdown
-- [ ] 3.1 Intake schema and 105B prompt returning structured tasks. One retry on schema failure, then error with nothing saved (R2.2, R2.5).
-- [ ] 3.2 `POST /intake/text` returns draft, `POST /intake/save` stores goal and tasks (R2.4).
-- [ ] 3.3 Goal breakdown endpoint with 3 to 10 subtasks and estimates (R3.1, R3.2).
-- [ ] 3.4 Integration test with mocked Sarvam HTTP fixtures for intake and breakdown.
-- [ ] 3.5 Phase 3 review: run tests, one real intake call with the demo sentence, check output.
+- [x] 3.1 Intake schema and 105B prompt returning structured tasks. One retry on schema failure, then error with nothing saved (R2.2, R2.5).
+- [x] 3.2 `POST /intake/text` returns draft, `POST /intake/save` stores goal and tasks (R2.4).
+- [x] 3.3 Goal breakdown endpoint with 3 to 10 subtasks and estimates (R3.1, R3.2).
+- [x] 3.4 Integration test with mocked Sarvam HTTP fixtures for intake and breakdown.
+- [x] 3.5 Phase 3 review: run tests, one real intake call with the demo sentence, check output.
 
 ## Phase 4: Agent execution engine and tools
 - [ ] 4.1 Execution state machine with allowed-transition table and transactional logging (R5.2, R5.8).

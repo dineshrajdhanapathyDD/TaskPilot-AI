@@ -84,6 +84,14 @@ Structured-output contract for intake (example shape, final schema in code):
 
 The planning prompt includes the user's current task list and available minutes, so breakdown and planning use the same context.
 
+Phase 3 implementation notes:
+- Structured output is requested with a JSON-only prompt and validated with Pydantic. The request does not set `response_format`, so the `/v2` question in section 17 does not block this path. `structured_chat` in `app/agents/structured.py` retries once with a correction note, then raises `SarvamError` and nothing is saved (R2.5).
+- Intake and breakdown prompts wrap user text in tags and tell the model to treat it as data. Replies are never logged.
+- `POST /intake/text` drafts only. `POST /intake/save` writes one Goal and its Tasks (status `Pending`, GSI1 key `USER#<id>#STATUS#Pending`). New tasks get priority `medium` until the Phase 5 scorer runs.
+- `POST /goals/{id}/breakdown` stores the subtasks as `plan` on the Goal record, not as Task records. A new run replaces the old plan. The planner in Phase 5 will read the plan when it needs subtask-level scheduling.
+- Sarvam endpoints share one limit of 20 calls per minute per signed-in user (`sarvam_user_limit`, design section 12). Counters live in process memory.
+- Intake input is limited to 2,000 characters (R2.1). Saved tasks are limited to 50 per request.
+
 ## 4. Data model
 
 DynamoDB single-table design, keyed by user.
@@ -255,7 +263,7 @@ Checked against docs.sarvam.ai on the phase 0 date. No live Sarvam call was made
 ### Chat models
 - Model IDs `sarvam-105b` (structured tasks) and `sarvam-105b-conversations` (short replies), as in section 3.
 - The docs' agent guidance names `client.chat.completions_v2(...)` for Token Factory models on `/v2`. `hello_sarvam.py` uses the older `client.chat.completions(...)` with `sarvam-105b-conversations`, which works.
-- Not confirmed in this check: whether `response_format` with a JSON schema is supported on the `/v2` path. Check it in task 1.3 before relying on it. Until then, parse the reply with Pydantic and retry once on failure (R2.5).
+- Not confirmed in this check: whether `response_format` with a JSON schema is supported on the `/v2` path. The app does not rely on it. Replies are parsed with Pydantic and retried once on failure (R2.5).
 
 ### Saaras speech to text (Q2)
 - Model ID `saaras:v4`. Do not use `saaras:v3` (legacy).
@@ -277,6 +285,6 @@ Checked against docs.sarvam.ai on the phase 0 date. No live Sarvam call was made
 
 ### Open items from this check
 - Prism, Saaras and Bulbul have not been called live with this key. Each runs only behind its phase check, and Prism stays behind `PRISM_ENABLED=false` until task 5.2 is verified.
-- The response shape for `completions_v2` with a JSON schema is open. Settle it in task 1.3.
+- Decided in phase 3: `response_format` on `/v2` is not used. Structured output comes from a JSON-only prompt plus Pydantic validation with one retry. Nothing in the app depends on the `/v2` JSON schema path, so it stays unverified.
 - Retries: the SDK built-in retries are off (`request_options={"max_retries": 0}`), so `SarvamClient` applies the only retry policy: 429 and 5xx, 2 retries with 1 s and 2 s delays. Timeouts and connection errors are not retried.
 - Phase 1 live check: one `sarvam-105b` chat call passed. `response_format` on `/v2` is still unconfirmed and stays open for task 3.1.

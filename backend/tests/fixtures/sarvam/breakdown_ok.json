@@ -1,0 +1,10 @@
+{
+  "content": {
+    "subtasks": [
+      {"title": "List the exam topics", "description": "Read the official exam guide.", "estimated_minutes": 20},
+      {"title": "Study core services", "description": "Cover compute, storage and networking.", "estimated_minutes": 90},
+      {"title": "Take practice questions", "description": "Score at least 75 percent.", "estimated_minutes": 60},
+      {"title": "Review weak areas", "description": "Re-read notes on missed questions.", "estimated_minutes": 45}
+    ]
+  }
+}

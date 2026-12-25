@@ -1,0 +1,24 @@
+{
+  "content": {
+    "tasks": [
+      {
+        "title": "Prepare for AWS exam",
+        "description": "Review the exam guide and practice questions.",
+        "deadline": null,
+        "estimated_minutes": 120
+      },
+      {
+        "title": "Write project documentation",
+        "description": "Document the architecture and setup steps.",
+        "deadline": null,
+        "estimated_minutes": 90
+      },
+      {
+        "title": "Organize study schedule",
+        "description": "Plan the study blocks for the coming week.",
+        "deadline": null,
+        "estimated_minutes": 30
+      }
+    ]
+  }
+}

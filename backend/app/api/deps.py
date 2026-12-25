@@ -4,7 +4,9 @@ from typing import Annotated, Any
 from fastapi import Depends, Header, Request
 
 from app.config import Settings
-from app.errors import NotFound, Unauthorized
+from app.errors import NotFound, RateLimited, SarvamError, Unauthorized
+from app.ratelimit import sarvam_user_limit
+from app.sarvam.client import SarvamClient
 from app.security import decode_access_token
 from app.storage.base import Repository
 
@@ -36,6 +38,20 @@ def current_user(
     if user is None:
         raise Unauthorized()
     return CurrentUser(user_id=user.user_id, email=user.email)
+
+
+def get_sarvam(request: Request) -> SarvamClient:
+    client = request.app.state.sarvam
+    if client is None:
+        raise SarvamError("The AI service is not configured.")
+    return client
+
+
+def sarvam_user(user: Annotated[CurrentUser, Depends(current_user)]) -> CurrentUser:
+    """Signed-in user, counted against the per-user Sarvam limit."""
+    if not sarvam_user_limit.allow(user.user_id):
+        raise RateLimited()
+    return user
 
 
 def owned_item(repo: Repository, user: CurrentUser, sk: str) -> dict[str, Any]:

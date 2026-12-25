@@ -1,0 +1,17 @@
+{
+  "content": {
+    "subtasks": [
+      {"title": "Step 1", "description": "", "estimated_minutes": 10},
+      {"title": "Step 2", "description": "", "estimated_minutes": 10},
+      {"title": "Step 3", "description": "", "estimated_minutes": 10},
+      {"title": "Step 4", "description": "", "estimated_minutes": 10},
+      {"title": "Step 5", "description": "", "estimated_minutes": 10},
+      {"title": "Step 6", "description": "", "estimated_minutes": 10},
+      {"title": "Step 7", "description": "", "estimated_minutes": 10},
+      {"title": "Step 8", "description": "", "estimated_minutes": 10},
+      {"title": "Step 9", "description": "", "estimated_minutes": 10},
+      {"title": "Step 10", "description": "", "estimated_minutes": 10},
+      {"title": "Step 11", "description": "", "estimated_minutes": 10}
+    ]
+  }
+}
