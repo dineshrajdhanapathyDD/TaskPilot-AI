@@ -64,8 +64,6 @@ export class TaskPilotStack extends Stack {
       memorySize: 512,
       // HTTP API integrations time out at 30 s, so the function stays just under that.
       timeout: Duration.seconds(29),
-      // Caps concurrent executions so a traffic spike cannot run up compute cost.
-      reservedConcurrentExecutions: 10,
       logGroup,
       environment: {
         APP_ENV: 'production',
