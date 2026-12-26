@@ -53,7 +53,15 @@ def _profile_attrs() -> dict[str, dict[str, str]]:
 def test_create_user_writes_email_claim_and_profile_in_one_transaction(
     stubbed: tuple[DynamoDBRepository, Stubber],
 ) -> None:
-    repo, stubber = stubbed
+    resource = boto3.session.Session(
+        aws_access_key_id="placeholder", aws_secret_access_key="placeholder", region_name="us-east-1"
+    ).resource("dynamodb")
+    client = boto3.session.Session(
+        aws_access_key_id="placeholder", aws_secret_access_key="placeholder", region_name="us-east-1"
+    ).client("dynamodb")
+    stubber = Stubber(client)
+    stubber.activate()
+    repo = DynamoDBRepository(resource, TABLE, transact_client=client)
     email_claim = {
         "PK": {"S": "EMAIL#ana@example.com"},
         "SK": {"S": "USER"},

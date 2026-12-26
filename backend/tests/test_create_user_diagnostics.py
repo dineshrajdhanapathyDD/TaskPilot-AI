@@ -50,7 +50,7 @@ def _repo(reasons: list[str] | None) -> DynamoDBRepository:
         region_name="ap-south-1",
     ).resource("dynamodb")
     repo = DynamoDBRepository(resource, TABLE)
-    repo._client = FakeTransactionClient(reasons)  # type: ignore[attr-defined]
+    repo._transact_client = FakeTransactionClient(reasons)  # type: ignore[attr-defined]
     return repo
 
 

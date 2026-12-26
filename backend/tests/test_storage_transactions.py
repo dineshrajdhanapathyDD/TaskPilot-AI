@@ -113,9 +113,11 @@ def stubbed() -> tuple[DynamoDBRepository, Stubber]:
         region_name="us-east-1",
     )
     resource = session.resource("dynamodb")
-    stubber = Stubber(resource.meta.client)
+    # Transactions use the low-level client, so that is the one stubbed here.
+    client = session.client("dynamodb")
+    stubber = Stubber(client)
     stubber.activate()
-    return DynamoDBRepository(resource, TABLE), stubber
+    return DynamoDBRepository(resource, TABLE, transact_client=client), stubber
 
 
 def test_dynamodb_apply_is_one_transaction_with_status_and_log_conditions(

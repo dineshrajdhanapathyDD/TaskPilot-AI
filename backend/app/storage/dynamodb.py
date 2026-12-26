@@ -3,6 +3,7 @@ from collections.abc import Sequence
 from decimal import Decimal
 from typing import Any
 
+import boto3
 from boto3.dynamodb.conditions import Key
 from boto3.dynamodb.types import TypeSerializer
 from botocore.exceptions import ClientError
@@ -64,10 +65,15 @@ class DynamoDBRepository:
     failed email check leaves no partial user behind.
     """
 
-    def __init__(self, resource: Any, table_name: str) -> None:
+    def __init__(self, resource: Any, table_name: str, transact_client: Any | None = None) -> None:
         self._table_name = table_name
         self._table = resource.Table(table_name)
-        self._client = resource.meta.client
+        # Transactions use a low-level client. The resource client re-serializes the values this
+        # module has already serialized with TypeSerializer, so every key reached DynamoDB as a
+        # map (M) instead of a string (S), and each transaction was rejected.
+        self._transact_client = transact_client or boto3.client(
+            "dynamodb", region_name=resource.meta.client.meta.region_name
+        )
         self._serializer = TypeSerializer()
 
     def create_user(self, user: UserRecord) -> None:
@@ -86,7 +92,7 @@ class DynamoDBRepository:
             for item in items
         ]
         try:
-            self._client.transact_write_items(TransactItems=transact_items)
+            self._transact_client.transact_write_items(TransactItems=transact_items)
         except ClientError as exc:
             if exc.response.get("Error", {}).get("Code") != "TransactionCanceledException":
                 raise
@@ -146,7 +152,7 @@ class DynamoDBRepository:
             if log is not None:
                 transact_items.append(self._put_request(log, _UNIQUE_KEY_CONDITION, {}, {}))
         try:
-            self._client.transact_write_items(TransactItems=transact_items)
+            self._transact_client.transact_write_items(TransactItems=transact_items)
         except ClientError as exc:
             if exc.response.get("Error", {}).get("Code") != "TransactionCanceledException":
                 raise
