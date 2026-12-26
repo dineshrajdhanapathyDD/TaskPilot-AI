@@ -18,7 +18,7 @@ const NAV_ITEMS: { to: string; label: MessageKey }[] = [
 
 const LINK_BASE = "rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap";
 const LINK_IDLE = "text-slate-700 hover:bg-slate-200 dark:text-slate-200 dark:hover:bg-slate-800";
-const LINK_ACTIVE = "bg-indigo-600 text-white";
+const LINK_ACTIVE = "bg-brand-600 text-white";
 
 /** Signed-in layout. Side navigation on wide screens, a scrolling bar on phones. Loads the user's
  * settings once and applies the UI language and theme from them. */
@@ -46,7 +46,7 @@ export function AppShell() {
       </a>
 
       <aside className="hidden border-r border-slate-200 bg-white md:sticky md:top-0 md:flex md:h-screen md:w-60 md:flex-col md:gap-6 md:p-4 dark:border-slate-800 dark:bg-slate-900">
-        <p className="text-lg font-bold text-indigo-700 dark:text-indigo-300">{t("app.name")}</p>
+        <p className="text-lg font-bold text-brand-700 dark:text-brand-300">{t("app.name")}</p>
         <nav aria-label={t("nav.main")} className="flex flex-col gap-1">
           {NAV_ITEMS.map((item) => (
             <NavLink
@@ -69,7 +69,7 @@ export function AppShell() {
 
       <div className="min-w-0 flex-1">
         <header className="flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 md:hidden dark:border-slate-800 dark:bg-slate-900">
-          <p className="font-bold text-indigo-700 dark:text-indigo-300">{t("app.name")}</p>
+          <p className="font-bold text-brand-700 dark:text-brand-300">{t("app.name")}</p>
           <button
             type="button"
             onClick={signOut}

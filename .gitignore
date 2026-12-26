@@ -16,3 +16,5 @@ frontend/test-results/
 infra/node_modules/
 infra/cdk.out/
 infra/*.tsbuildinfo
+!frontend/.env.production
+!frontend/.env.e2e

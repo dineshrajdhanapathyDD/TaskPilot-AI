@@ -71,13 +71,13 @@ export function LoginPage() {
         <button
           type="submit"
           disabled={busy}
-          className="w-full rounded-xl bg-indigo-600 px-4 py-3 font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+          className="w-full rounded-xl bg-brand-600 px-4 py-3 font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
         >
           {busy ? t("auth.submitting") : t("auth.login")}
         </button>
       </form>
       <p className="text-sm">
-        <Link to="/register" className="text-indigo-700 underline dark:text-indigo-300">
+        <Link to="/register" className="text-brand-700 underline dark:text-brand-300">
           {t("auth.noAccount")}
         </Link>
       </p>

@@ -81,7 +81,7 @@ export function AgentActivityPage() {
           type="button"
           onClick={() => start.mutate()}
           disabled={start.isPending}
-          className="rounded-xl bg-indigo-600 px-4 py-2.5 font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+          className="rounded-xl bg-brand-600 px-4 py-2.5 font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
         >
           {start.isPending ? t("activity.running") : t("activity.runNext")}
         </button>
@@ -112,7 +112,7 @@ export function AgentActivityPage() {
             return (
               <li
                 key={execution.execution_id}
-                className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+                className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="font-medium">{labelFor("tool.", execution.tool, t)}</p>

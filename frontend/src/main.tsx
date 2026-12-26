@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MotionConfig } from "framer-motion";
 import { BrowserRouter } from "react-router-dom";
 import { App } from "./App";
 import { AuthProvider } from "./auth";
@@ -21,6 +22,7 @@ if (!container) {
 
 createRoot(container).render(
   <StrictMode>
+    <MotionConfig reducedMotion="user">
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <I18nProvider>
@@ -32,5 +34,6 @@ createRoot(container).render(
         </I18nProvider>
       </BrowserRouter>
     </QueryClientProvider>
+    </MotionConfig>
   </StrictMode>,
 );

@@ -29,7 +29,7 @@ export function HistoryPage() {
         <h1 className="text-2xl font-bold">{t("history.title")}</h1>
       </header>
 
-      <form className="flex flex-wrap items-end gap-4 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900" onSubmit={(event) => event.preventDefault()}>
+      <form className="flex flex-wrap items-end gap-4 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900" onSubmit={(event) => event.preventDefault()}>
         <label className="text-sm font-medium">
           {t("history.from")}
           <input type="date" value={from} onChange={(event) => setFrom(event.target.value)} className={INPUT} />
@@ -60,7 +60,7 @@ export function HistoryPage() {
             {query.data.completed_tasks.length === 0 ? (
               <p className="text-sm">{t("history.noCompleted")}</p>
             ) : (
-              <ul className="divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
+              <ul className="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
                 {query.data.completed_tasks.map((task) => (
                   <li key={task.task_id} className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm">
                     <span className="min-w-0 break-words font-medium">{task.title}</span>
@@ -79,7 +79,7 @@ export function HistoryPage() {
             {query.data.log_entries.length === 0 ? (
               <p className="text-sm">{t("history.noLog")}</p>
             ) : (
-              <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+              <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
                 <table className="w-full text-left text-sm">
                   <thead className="text-xs uppercase text-slate-600 dark:text-slate-400">
                     <tr>

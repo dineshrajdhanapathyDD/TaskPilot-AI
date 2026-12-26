@@ -62,7 +62,7 @@ export function SettingsPage() {
       </header>
 
       <form
-        className="space-y-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+        className="space-y-5 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
         onSubmit={(event) => {
           event.preventDefault();
           save.mutate(form);
@@ -127,7 +127,7 @@ export function SettingsPage() {
         <button
           type="submit"
           disabled={draft === null || save.isPending || form.daily_minutes < 1 || form.daily_minutes > MAX_MINUTES}
-          className="rounded-xl bg-indigo-600 px-4 py-2.5 font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+          className="rounded-xl bg-brand-600 px-4 py-2.5 font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
         >
           {t("common.save")}
         </button>

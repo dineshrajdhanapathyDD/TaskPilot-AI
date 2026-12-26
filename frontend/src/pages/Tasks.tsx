@@ -58,7 +58,7 @@ export function TasksPage() {
             onClick={() => setFilter(option)}
             className={`rounded-full px-3 py-1 text-sm font-medium ${
               filter === option
-                ? "bg-indigo-600 text-white"
+                ? "bg-brand-600 text-white"
                 : "border border-slate-300 hover:bg-slate-100 dark:border-slate-600 dark:hover:bg-slate-800"
             }`}
           >
@@ -78,7 +78,7 @@ export function TasksPage() {
             return (
               <li
                 key={task.task_id}
-                className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+                className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <h2 className="min-w-0 break-words font-semibold">{task.title}</h2>

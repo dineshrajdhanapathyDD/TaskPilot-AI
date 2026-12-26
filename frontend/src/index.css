@@ -1,7 +1,42 @@
 @import "tailwindcss";
-
 @custom-variant dark (&:where(.dark, .dark *));
+
+/* Design tokens. Brand is a deep teal ink. Accent is saffron, used for the one thing that
+   needs attention right now. Neutrals stay on Tailwind slate so text contrast is known. */
+@theme {
+  --font-sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari",
+    "Noto Sans Tamil", "Helvetica Neue", Arial, sans-serif;
+
+  --color-brand-50: #effaf8;
+  --color-brand-100: #d5f2ec;
+  --color-brand-200: #aee5dc;
+  --color-brand-300: #78cdbf;
+  --color-brand-400: #43ada0;
+  --color-brand-500: #26948a;
+  --color-brand-600: #18776e;
+  --color-brand-700: #155f59;
+  --color-brand-800: #144b47;
+  --color-brand-900: #123e3c;
+  --color-brand-950: #082523;
+
+  --color-accent-200: #fbe3b3;
+  --color-accent-300: #f7cf7a;
+  --color-accent-400: #f2b44f;
+  --color-accent-500: #dc9125;
+}
 
 body {
   @apply bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
+}
+
+h1,
+h2 {
+  @apply tracking-tight;
+}
+
+/* One visible focus style for every control. Mouse clicks do not show it. */
+:focus-visible {
+  outline: 2px solid var(--color-accent-500);
+  outline-offset: 2px;
+  border-radius: 4px;
 }

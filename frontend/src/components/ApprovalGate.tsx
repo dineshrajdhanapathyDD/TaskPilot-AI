@@ -65,7 +65,7 @@ export function ApprovalGate({ batchId, executions, busy = false, onApprove, onR
       initial={reduceMotion ? false : { opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.2 }}
-      className="rounded-2xl border border-amber-300 bg-amber-50 p-4 dark:border-amber-700 dark:bg-amber-950/40"
+      className="rounded-xl border border-amber-300 bg-amber-50 p-4 dark:border-amber-700 dark:bg-amber-950/40"
     >
       <h3 id={headingId} className="text-lg font-semibold">
         {t("approval.title")}
@@ -79,7 +79,7 @@ export function ApprovalGate({ batchId, executions, busy = false, onApprove, onR
         {executions.map((execution) => (
           <li
             key={execution.execution_id}
-            className="rounded-xl bg-white p-3 shadow-sm dark:bg-slate-900"
+            className="rounded-xl bg-white p-3 dark:bg-slate-900"
           >
             <p className="font-medium">{labelFor("tool.", execution.tool, t)}</p>
             <dl className="mt-2 space-y-1 text-sm">

@@ -1,7 +1,7 @@
 // English strings. This file defines the keys. hi.ts and ta.ts must have the same keys.
 export const en = {
   "app.name": "TaskPilot AI",
-  "app.tagline": "Turn what you need to do into a plan you can approve.",
+  "app.tagline": "Don't just plan it. Do the next thing.",
 
   "nav.dashboard": "Dashboard",
   "nav.command": "Command Center",
@@ -51,6 +51,14 @@ export const en = {
   "common.skipToContent": "Skip to content",
 
   "dashboard.title": "Dashboard",
+  "dashboard.weeklyEmpty": "No tasks finished this week yet. The chart fills in as you complete tasks.",
+  "dashboard.nextThing": "Do this next",
+  "dashboard.nextMinutes": "About {minutes} minutes",
+  "dashboard.nextDue": "Due {date}",
+  "dashboard.nextEmpty": "Nothing is open right now. Describe your next goal in the command center.",
+  "dashboard.nextTasks": "See all tasks",
+  "dashboard.nextCommand": "Describe a goal",
+  "landing.madeBy": "Built by DoNext AI",
   "dashboard.total": "Tasks",
   "dashboard.completed": "Completed",
   "dashboard.pending": "Open",

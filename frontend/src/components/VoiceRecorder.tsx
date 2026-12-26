@@ -135,7 +135,7 @@ export function VoiceRecorder({ onText, disabled = false }: VoiceRecorderProps) 
           onClick={() => void start()}
           disabled={disabled || phase !== "idle"}
           aria-pressed="false"
-          className="w-fit rounded-xl border border-indigo-500 px-4 py-2 font-medium text-indigo-700 hover:bg-indigo-50 disabled:opacity-60 dark:text-indigo-200 dark:hover:bg-indigo-950"
+          className="w-fit rounded-xl border border-brand-500 px-4 py-2 font-medium text-brand-700 hover:bg-brand-50 disabled:opacity-60 dark:text-brand-200 dark:hover:bg-brand-950"
         >
           {t("command.record")}
         </button>

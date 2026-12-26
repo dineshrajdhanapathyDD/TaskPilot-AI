@@ -119,7 +119,7 @@ export function PlannerPage() {
           type="button"
           onClick={() => generate.mutate()}
           disabled={busy}
-          className="rounded-xl bg-indigo-600 px-4 py-2.5 font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+          className="rounded-xl bg-brand-600 px-4 py-2.5 font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
         >
           {generate.isPending ? t("planner.generating") : t("planner.generate")}
         </button>
@@ -127,7 +127,7 @@ export function PlannerPage() {
       {generate.isError && <ErrorBanner error={generate.error} />}
 
       {stored && (
-        <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
             <p className={overLimit ? "font-medium text-rose-700 dark:text-rose-300" : ""}>
               {t("planner.total", { minutes: total, available })}
@@ -218,7 +218,7 @@ export function PlannerPage() {
                 type="button"
                 onClick={() => save.mutate(items)}
                 disabled={busy || edits === null || overLimit || items.length === 0}
-                className="rounded-xl border border-indigo-500 px-4 py-2 font-medium text-indigo-700 hover:bg-indigo-50 disabled:opacity-50 dark:text-indigo-200 dark:hover:bg-indigo-950"
+                className="rounded-xl border border-brand-500 px-4 py-2 font-medium text-brand-700 hover:bg-brand-50 disabled:opacity-50 dark:text-brand-200 dark:hover:bg-brand-950"
               >
                 {t("planner.save")}
               </button>

@@ -87,7 +87,7 @@ export function CommandCenterPage() {
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{t("command.intro")}</p>
       </header>
 
-      <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
         <label className="block text-sm font-medium">
           <span className="sr-only">{t("command.title")}</span>
           <textarea
@@ -109,7 +109,7 @@ export function CommandCenterPage() {
           type="button"
           onClick={() => extract.mutate(text.trim())}
           disabled={text.trim().length === 0 || extract.isPending}
-          className="rounded-xl bg-indigo-600 px-4 py-2.5 font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+          className="rounded-xl bg-brand-600 px-4 py-2.5 font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
         >
           {extract.isPending ? t("command.extracting") : t("command.extract")}
         </button>
@@ -123,7 +123,7 @@ export function CommandCenterPage() {
       )}
 
       {drafts !== null && (
-        <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
           <div>
             <h2 className="font-semibold">{t("command.review")}</h2>
             <p className="text-sm text-slate-600 dark:text-slate-400">{t("command.reviewHint")}</p>

@@ -44,7 +44,7 @@ export function VoiceSummaryButton() {
         type="button"
         onClick={() => void load()}
         disabled={loading}
-        className="w-fit rounded-xl bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
+        className="w-fit rounded-xl bg-brand-600 px-4 py-2 font-medium text-white hover:bg-brand-700 disabled:opacity-60"
       >
         {loading ? t("dashboard.summaryLoading") : t("dashboard.summaryPlay")}
       </button>
