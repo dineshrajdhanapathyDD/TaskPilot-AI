@@ -85,6 +85,6 @@ Status key: [ ] not started, [x] done.
 - [x] 8.5 Final review: full test run, security checklist, docs match code.
 
 ## Phase 9: Deployment (only after approval)
-- [ ] 9.1 Ask for region, monthly cost ceiling, and deployment target. Do nothing in AWS until approved.
-- [ ] 9.2 CDK stack for API Gateway, Lambda or container, DynamoDB, CloudWatch. Show `cdk diff` before deploy.
+- [x] 9.1 Ask for region, monthly cost ceiling, and deployment target. Region ap-south-1, ceiling $5/month, target Lambda behind HTTP API. Mumbai bootstrapped with approval.
+- [x] 9.2 CDK stack (infra/, TypeScript) for HTTP API, Lambda, DynamoDB, CloudWatch. `cdk diff` shows 12 new resources and no changes to existing stacks. Not deployed.
 - [ ] 9.3 Deploy after approval. Verify with read calls and a health check. Report results.

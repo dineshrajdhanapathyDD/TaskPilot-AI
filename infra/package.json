@@ -1,0 +1,22 @@
+{
+  "name": "taskpilot-infra",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AWS CDK (TypeScript) infrastructure for TaskPilot AI, deployed to ap-south-1",
+  "bin": {
+    "taskpilot": "bin/taskpilot.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "synth": "cdk synth",
+    "diff": "cdk diff"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "aws-cdk": "2.1152.0",
+    "aws-cdk-lib": "2.279.0",
+    "constructs": "^10.4.2",
+    "ts-node": "^10.9.2",
+    "typescript": "~5.6.3"
+  }
+}

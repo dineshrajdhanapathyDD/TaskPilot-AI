@@ -13,3 +13,6 @@ backend/dist/
 frontend/dist/
 frontend/playwright-report/
 frontend/test-results/
+infra/node_modules/
+infra/cdk.out/
+infra/*.tsbuildinfo
