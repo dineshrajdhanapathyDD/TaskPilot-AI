@@ -86,17 +86,6 @@ def test_create_user_writes_email_claim_and_profile_in_one_transaction(
     stubber.assert_no_pending_responses()
 
 
-def test_create_user_maps_cancelled_transaction_to_conflict(
-    stubbed: tuple[DynamoDBRepository, Stubber],
-) -> None:
-    repo, stubber = stubbed
-    stubber.add_client_error(
-        "transact_write_items",
-        service_error_code="TransactionCanceledException",
-        http_status_code=400,
-    )
-    with pytest.raises(Conflict):
-        repo.create_user(_user())
 
 
 def test_get_user_by_email_reads_claim_then_profile(

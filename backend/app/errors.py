@@ -49,6 +49,11 @@ class UnsupportedMediaType(AppError):
     default_message = "That file type is not supported."
 
 
+class StorageError(AppError):
+    status_code = 500
+    code = "storage_error"
+    default_message = "Could not save your account. Try again."
+
 class Conflict(AppError):
     status_code = 409
     code = "conflict"

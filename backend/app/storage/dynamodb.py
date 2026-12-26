@@ -1,3 +1,4 @@
+import logging
 from collections.abc import Sequence
 from decimal import Decimal
 from typing import Any
@@ -6,7 +7,7 @@ from boto3.dynamodb.conditions import Key
 from boto3.dynamodb.types import TypeSerializer
 from botocore.exceptions import ClientError
 
-from app.errors import Conflict, InvalidTransition
+from app.errors import Conflict, InvalidTransition, StorageError
 from app.storage.base import (
     EMAIL_SK,
     EMAIL_TAKEN_MESSAGE,
@@ -27,6 +28,8 @@ from app.storage.base import (
     user_pk,
     user_profile_item,
 )
+
+logger = logging.getLogger("app.storage")
 
 GSI1_INDEX = "GSI1"
 _UNIQUE_KEY_CONDITION = "attribute_not_exists(PK)"
@@ -87,8 +90,16 @@ class DynamoDBRepository:
         except ClientError as exc:
             if exc.response.get("Error", {}).get("Code") != "TransactionCanceledException":
                 raise
-            # The only condition in this transaction is the uniqueness check on the email.
-            raise Conflict(EMAIL_TAKEN_MESSAGE) from None
+            # One reason per item, in order: [email claim, profile]. Only the email claim has a
+            # condition that means "already taken". Log the reason codes only: no keys, no values.
+            reasons = [
+                str(reason.get("Code", "None"))
+                for reason in exc.response.get("CancellationReasons", []) or []
+            ]
+            if reasons[:1] == ["ConditionalCheckFailed"]:
+                raise Conflict(EMAIL_TAKEN_MESSAGE) from None
+            logger.error("user_create_transaction_cancelled", extra={"fields": {"reasons": reasons}})
+            raise StorageError() from None
 
     def get_user_by_id(self, user_id: str) -> UserRecord | None:
         item = self._get_raw(user_pk(user_id), PROFILE_SK)
