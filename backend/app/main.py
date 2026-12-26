@@ -16,6 +16,7 @@ from app.logging_setup import configure_logging
 from app.middleware import request_id_middleware
 from app.ratelimit import limiter
 from app.sarvam.client import SarvamClient
+from app.sarvam.usage import build_usage_store
 from app.storage import build_repository
 
 
@@ -27,8 +28,10 @@ def create_app(settings: Settings | None = None, sarvam: SarvamClient | None = N
     app = FastAPI(title="TaskPilot AI", version="0.1.0")
     app.state.settings = settings
     app.state.repository = build_repository(settings)
+    usage = build_usage_store(settings)
+    app.state.usage = usage
     if sarvam is None and settings.sarvam_api_key.get_secret_value():
-        sarvam = SarvamClient.from_settings(settings)
+        sarvam = SarvamClient.from_settings(settings, usage=usage)
     app.state.sarvam = sarvam
     app.state.limiter = limiter
     app.middleware("http")(request_id_middleware)
