@@ -2,7 +2,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, SecretStr, model_validator
+from pydantic import Field, SecretStr, ValidationError, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.logging_setup import register_secret
@@ -61,7 +61,13 @@ class Settings(BaseSettings):
 
 @lru_cache
 def get_settings() -> Settings:
-    settings = Settings()
+    try:
+        settings = Settings()
+    except ValidationError as exc:
+        # Pydantic's default message repeats the input values, which include secrets.
+        # Report only the reason, and drop the chained traceback that repeats them too.
+        reasons = "; ".join(str(error["msg"]) for error in exc.errors())
+        raise ValueError(f"Invalid configuration: {reasons}") from None
     register_secret(settings.jwt_secret.get_secret_value())
     register_secret(settings.sarvam_api_key.get_secret_value())
     return settings
