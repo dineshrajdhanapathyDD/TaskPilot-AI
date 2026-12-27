@@ -59,7 +59,7 @@ separate CDK stacks: `TaskPilotFrontend` and `TaskPilotDemo`. Both deploy to `ap
 |---|---|---|
 | Sarvam 105B | `sarvam-105b` | Reads the user's instruction, finds the tasks, breaks goals into subtasks, and proposes plans and tool actions. |
 | Sarvam 105B Conversations | `sarvam-105b-conversations` | Short conversational replies. |
-| Sarvam Prism | `sarvam-prism` | Optional priority scoring. Off by default (`PRISM_ENABLED=false`). The rules still work without it. |
+| Sarvam Prism | `sarvam-prism` | Priority probabilities in the daily planner. Enabled in the deployed backend. If Prism fails, the planner falls back to rule-based priorities. |
 | Saaras | `saaras:v4` | Speech to text for voice instructions in Hindi, Tamil and English. |
 | Bulbul | `bulbul:v4-flash` | Text to speech for the spoken task summary. |
 
@@ -85,7 +85,7 @@ Deployment details:
 
 Verified:
 - Backend deployed successfully in AWS Mumbai (ap-south-1).
-- Latest backend commit: `bf72dc6`.
+- Latest backend commit: `9ba5cbe` (enables Sarvam Prism; the registration and transaction fixes are in `bf72dc6` and earlier).
 - Latest CloudFormation status for `TaskPilotDemo`: `UPDATE_COMPLETE`.
 - Health endpoint returns 200: https://wcm87v0big.execute-api.ap-south-1.amazonaws.com/health
 - The frontend is served over HTTPS from CloudFront, with single-page-app routing and cache rules.
@@ -118,7 +118,7 @@ Use placeholders only in any file you share. Never commit real values.
 |---|---|---|---|
 | `JWT_SECRET` | Backend | `<at least 32 random characters>` | Required outside tests. Generate it with the command below. |
 | `SARVAM_API_KEY` | Backend | `<your Sarvam key>` | Read on the server only. |
-| `PRISM_ENABLED` | Backend | `false` | Leave `false` unless you have Sarvam Prism access. |
+| `PRISM_ENABLED` | Backend | `false` | `false` by default. The deployed backend sets `true`. Set `true` only with Sarvam Prism access. |
 | `STORAGE_BACKEND` | Backend | `memory` or `dynamodb` | `memory` resets when the backend restarts. |
 | `DYNAMODB_TABLE_NAME` | Backend (DynamoDB mode) | `<table name>` | Required when `STORAGE_BACKEND=dynamodb`. |
 | `AWS_REGION` | Backend (DynamoDB mode) | `ap-south-1` | |
@@ -215,6 +215,21 @@ npx cdk diff TaskPilotDemo -c alertEmail=<your email>   # read only
 
 Build the Lambda bundle before a backend deployment, with `infra/scripts/build-lambda.ps1`.
 
+## Last verified results
+
+Run on the repository at commit `9ba5cbe`. These are local and stubbed runs. They make no production calls.
+
+| Suite | Command | Result |
+|---|---|---|
+| Backend, non-live | `python -m pytest -m "not live"` | 453 passed, 6 deselected |
+| Backend, live Prism | `python -m pytest -m live -k prism` | 1 passed (one Prism call, earlier run) |
+| Frontend unit and component | `npm test` | 20 passed across 3 files |
+| Frontend type check and build | `npm run build` | passes |
+| Browser demo (stubbed API) | `npm run e2e` | 5 passed |
+| Infrastructure type check | `npx tsc --noEmit` in `infra/` | passes |
+
+Not run in this check: the live walkthrough of sign-in, task creation, planner approval, and voice
+against the deployed site. It writes data and makes Sarvam calls, so it needs an explicit go-ahead.
 ## Project layout
 
 ```
