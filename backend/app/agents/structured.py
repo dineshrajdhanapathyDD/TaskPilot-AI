@@ -34,6 +34,7 @@ def structured_chat(
     *,
     model: str,
     schema: type[T],
+    max_tokens: int | None = None,
 ) -> T:
     """Ask the model for JSON and validate it against `schema`.
 
@@ -42,7 +43,7 @@ def structured_chat(
     """
     conversation = list(messages)
     for attempt in range(1, SCHEMA_ATTEMPTS + 1):
-        reply = client.chat(conversation, model=model)
+        reply = client.chat(conversation, model=model, max_tokens=max_tokens)
         try:
             return schema.model_validate_json(extract_json_object(reply))
         except ValueError:  # pydantic's ValidationError is a ValueError

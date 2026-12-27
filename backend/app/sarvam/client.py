@@ -32,6 +32,14 @@ TTS_MODEL = "bulbul:v4-flash"
 Measure = Callable[[Any], dict[str, float]]
 
 
+def _finish_reason(response: Any) -> str | None:
+    try:
+        reason = response.choices[0].finish_reason
+    except (AttributeError, IndexError, TypeError):
+        return None
+    return reason if isinstance(reason, str) else None
+
+
 def _is_retryable(status: object) -> bool:
     return status == 429 or (isinstance(status, int) and 500 <= status <= 599)
 
@@ -102,18 +110,36 @@ class SarvamClient:
     def from_settings(cls, settings: Settings, usage: UsageStore | None = None) -> "SarvamClient":
         return cls(settings.sarvam_api_key.get_secret_value(), usage=usage)
 
-    def chat(self, messages: Sequence[dict[str, str]], *, model: str) -> str:
-        response = self._call(
-            model,
-            lambda: self._sdk.chat.completions(
-                messages=list(messages),
-                model=model,
-                request_options={"max_retries": 0},
-            ),
-            _is_retryable,
-            measure=_chat_measure,
-        )
-        return self._reply_text(response)
+    def chat(self, messages: Sequence[dict[str, str]], *, model: str, max_tokens: int | None = None) -> str:
+        """Return the reply text.
+
+        `max_tokens` caps the output. Reasoning tokens count against that cap, so a long request
+        can use it all and leave no reply text. An empty reply is retried once, then it is an error.
+        """
+        extra: dict[str, Any] = {"max_tokens": max_tokens} if max_tokens is not None else {}
+        for attempt in (1, 2):
+            response = self._call(
+                model,
+                lambda: self._sdk.chat.completions(
+                    messages=list(messages),
+                    model=model,
+                    request_options={"max_retries": 0},
+                    **extra,
+                ),
+                _is_retryable,
+                measure=_chat_measure,
+            )
+            try:
+                return self._reply_text(response)
+            except SarvamError:
+                # Log the finish reason only (for example "length"), never the reply text.
+                logger.warning(
+                    "sarvam_empty_reply",
+                    extra={"fields": {"model": model, "attempt": attempt, "finish_reason": _finish_reason(response)}},
+                )
+                if attempt == 2:
+                    raise
+        raise SarvamError()  # not reached: the loop returns or raises
 
     def decide(
         self,

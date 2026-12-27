@@ -75,7 +75,7 @@ class FakeClient:
             raise SarvamError()
         return self.decision
 
-    def chat(self, messages: Any, *, model: str) -> str:
+    def chat(self, messages: Any, *, model: str, max_tokens: int | None = None) -> str:
         self.chat_calls += 1
         item = self.chat_replies.pop(0)
         if isinstance(item, BaseException):

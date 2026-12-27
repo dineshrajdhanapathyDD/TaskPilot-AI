@@ -49,6 +49,8 @@ SELECTABLE_TASK_STATUSES = frozenset({TASK_PENDING, TASK_PLANNED})
 
 MAX_BATCH_TASKS = 5
 MAX_PROPOSAL_OPEN_TASKS = 50
+# Reasoning uses about 2,000 to 3,500 tokens on a long task list. The default output cap (2,048) left no room for the reply.
+PROPOSAL_MAX_TOKENS = 8192
 # Delays before each retry of a recoverable error (I/O). Three retries, so four attempts.
 RECOVERY_DELAYS: tuple[float, ...] = (1.0, 2.0, 4.0)
 TOOL_FAILED_MESSAGE = "The tool failed to complete."
@@ -270,7 +272,7 @@ def propose_action(
     open_tasks: list[dict[str, Any]],
 ) -> ProposedAction:
     messages = build_proposal_messages(task, open_tasks)
-    return structured_chat(client, messages, model=model, schema=ProposedAction)
+    return structured_chat(client, messages, model=model, schema=ProposedAction, max_tokens=PROPOSAL_MAX_TOKENS)
 
 
 def select_next(tasks: list[dict[str, Any]], open_task_ids: set[str], limit: int) -> list[str]:
