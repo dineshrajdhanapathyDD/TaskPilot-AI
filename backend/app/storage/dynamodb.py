@@ -35,6 +35,8 @@ logger = logging.getLogger("app.storage")
 GSI1_INDEX = "GSI1"
 _UNIQUE_KEY_CONDITION = "attribute_not_exists(PK)"
 _STATUS_CONDITION = "#status = :expected"
+# Cancellation reasons that mean the caller's view is stale, not that the system failed.
+_BUSINESS_REASONS = frozenset({"ConditionalCheckFailed", "TransactionConflict"})
 
 
 def _to_dynamo(value: Any) -> Any:
@@ -138,6 +140,9 @@ class DynamoDBRepository:
         if not changes:
             return
         transact_items: list[dict[str, Any]] = []
+        # Kind of each transact item, in request order. DynamoDB returns one cancellation reason
+        # per item in the same order, so this maps a reason back to what it refers to.
+        kinds: list[str] = []
         for change in changes:
             if change.expected_status is None:
                 condition, names, values = _UNIQUE_KEY_CONDITION, {}, {}
@@ -148,15 +153,39 @@ class DynamoDBRepository:
             transact_items.append(
                 self._put_request(change_item(user_id, change), condition, names, values)
             )
+            kinds.append("record")
             log = change_log_item(user_id, change)
             if log is not None:
                 transact_items.append(self._put_request(log, _UNIQUE_KEY_CONDITION, {}, {}))
+                kinds.append("log")
         try:
             self._transact_client.transact_write_items(TransactItems=transact_items)
         except ClientError as exc:
             if exc.response.get("Error", {}).get("Code") != "TransactionCanceledException":
                 raise
-            raise InvalidTransition(STALE_CHANGE_MESSAGE) from None
+            raise self._cancellation_error(exc, kinds) from None
+
+    @staticmethod
+    def _cancellation_error(exc: ClientError, kinds: list[str]) -> Exception:
+        """Turn a cancelled transaction into the error the caller should see.
+
+        A business rejection (a status that moved on, a record that now exists, a repeated log key,
+        or a concurrent transaction on the same item) is an InvalidTransition. Any other reason,
+        such as a validation error, throttling or an unknown code, is a StorageError, and it wins
+        over a business reason in the same cancellation. Only reason codes are logged.
+        """
+        reasons = [
+            str(reason.get("Code", "None"))
+            for reason in exc.response.get("CancellationReasons", []) or []
+        ]
+        fields = {"reasons": reasons, "kinds": kinds[: len(reasons)]}
+        has_failure = any(code != "None" for code in reasons)
+        has_storage_failure = not has_failure or any(code not in _BUSINESS_REASONS and code != "None" for code in reasons)
+        if has_storage_failure:
+            logger.error("transition_transaction_failed", extra={"fields": fields})
+            return StorageError("Could not save your change. Try again.")
+        logger.info("transition_rejected", extra={"fields": fields})
+        return InvalidTransition(STALE_CHANGE_MESSAGE)
 
     def _put_request(
         self,

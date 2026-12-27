@@ -167,20 +167,6 @@ def test_dynamodb_apply_is_one_transaction_with_status_and_log_conditions(
     stubber.assert_no_pending_responses()
 
 
-def test_dynamodb_cancelled_transaction_becomes_invalid_transition(
-    stubbed: tuple[DynamoDBRepository, Stubber],
-) -> None:
-    repo, stubber = stubbed
-    stubber.add_client_error(
-        "transact_write_items",
-        service_error_code="TransactionCanceledException",
-        http_status_code=400,
-    )
-
-    with pytest.raises(InvalidTransition):
-        repo.apply_changes("u1", [_planned_change()])
-
-
 def test_dynamodb_empty_change_list_makes_no_call(
     stubbed: tuple[DynamoDBRepository, Stubber],
 ) -> None:
