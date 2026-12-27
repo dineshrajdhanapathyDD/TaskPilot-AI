@@ -71,7 +71,7 @@ export class TaskPilotStack extends Stack {
         DYNAMODB_TABLE_NAME: table.tableName,
         FRONTEND_ORIGIN: props.frontendOrigin,
         OUTPUT_DIR: '/tmp/outputs', // Lambda's only writable path; tool files do not persist.
-        PRISM_ENABLED: 'false',
+        PRISM_ENABLED: 'true',
         SARVAM_API_KEY_PARAM: SARVAM_PARAM,
         JWT_SECRET_PARAM: JWT_PARAM,
       },
