@@ -4,7 +4,6 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MotionConfig } from "framer-motion";
 import { BrowserRouter } from "react-router-dom";
 import { App } from "./App";
-import { AuthProvider } from "./auth";
 import { I18nProvider } from "./i18n";
 import { ThemeProvider } from "./theme";
 import "./index.css";
@@ -27,9 +26,7 @@ createRoot(container).render(
       <BrowserRouter>
         <I18nProvider>
           <ThemeProvider>
-            <AuthProvider>
-              <App />
-            </AuthProvider>
+            <App />
           </ThemeProvider>
         </I18nProvider>
       </BrowserRouter>

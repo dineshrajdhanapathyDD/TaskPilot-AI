@@ -1,13 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { voiceSummary } from "../api/endpoints";
-import { useSession } from "../auth";
 import { useI18n } from "../i18n";
 
 /** Fetches today's plan summary as audio and plays it (R9.2). The language comes from the
  * user's settings on the server, so the browser does not choose it. */
 export function VoiceSummaryButton() {
   const { t } = useI18n();
-  const { token } = useSession();
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -29,7 +27,7 @@ export function VoiceSummaryButton() {
     setFailed(false);
     setLoading(true);
     try {
-      const blob = await voiceSummary(token);
+      const blob = await voiceSummary();
       setAudioUrl(URL.createObjectURL(blob));
     } catch {
       setFailed(true);
@@ -44,7 +42,7 @@ export function VoiceSummaryButton() {
         type="button"
         onClick={() => void load()}
         disabled={loading}
-        className="w-fit rounded-xl bg-brand-600 px-4 py-2 font-medium text-white hover:bg-brand-700 disabled:opacity-60"
+        className="w-fit rounded-xl bg-brand-700 px-4 py-2 font-medium text-white hover:bg-brand-800 disabled:opacity-60"
       >
         {loading ? t("dashboard.summaryLoading") : t("dashboard.summaryPlay")}
       </button>

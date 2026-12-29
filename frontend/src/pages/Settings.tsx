@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getSettings, putSettings } from "../api/endpoints";
 import type { Language, Settings, Theme } from "../api/types";
-import { useSession } from "../auth";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { FadeIn } from "../components/FadeIn";
 import { useI18n, type MessageKey } from "../i18n";
@@ -21,16 +20,15 @@ const SELECT = "mt-1 block w-full max-w-xs rounded-lg border border-slate-300 bg
 export function SettingsPage() {
   const { t, setLang } = useI18n();
   const { setTheme } = useTheme();
-  const { token } = useSession();
   const queryClient = useQueryClient();
   // Unsaved changes. Null means the form shows the stored settings.
   const [draft, setDraft] = useState<Settings | null>(null);
   const [saved, setSaved] = useState(false);
 
-  const query = useQuery({ queryKey: ["settings"], queryFn: () => getSettings(token) });
+  const query = useQuery({ queryKey: ["settings"], queryFn: () => getSettings() });
 
   const save = useMutation({
-    mutationFn: (change: Settings) => putSettings(token, change),
+    mutationFn: (change: Settings) => putSettings(change),
     onSuccess: (next) => {
       queryClient.setQueryData(["settings"], next);
       // The language and theme apply straight away, without a reload.

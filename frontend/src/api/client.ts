@@ -1,4 +1,5 @@
 export const API_BASE_URL: string = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000";
+import { getDemoSessionId } from "../lib/demoSession";
 
 export class ApiError extends Error {
   readonly status: number;
@@ -20,26 +21,21 @@ interface ErrorPayload {
 
 export interface RequestOptions {
   method?: "GET" | "POST" | "PUT" | "PATCH";
-  // The access token is passed per call. It is never written to storage.
-  token?: string | null;
   json?: unknown;
   body?: Blob;
   contentType?: string;
   accept?: "json" | "blob";
 }
 
-let unauthorizedHandler: (() => void) | null = null;
+let goneHandler: (() => void) | null = null;
 
-/** Called when a signed-in request gets 401, for example after the 15 minute token expires. */
-export function setUnauthorizedHandler(handler: (() => void) | null): void {
-  unauthorizedHandler = handler;
+export function setGoneHandler(handler: (() => void) | null): void {
+  goneHandler = handler;
 }
 
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const headers: Record<string, string> = {};
-  if (options.token) {
-    headers.Authorization = `Bearer ${options.token}`;
-  }
+  headers["X-Demo-Session"] = getDemoSessionId();
   let body: BodyInit | undefined;
   if (options.json !== undefined) {
     headers["Content-Type"] = "application/json";
@@ -66,8 +62,8 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     const payload = (await response.json().catch(() => null)) as ErrorPayload | null;
     const error = payload?.error;
     const requestId = error?.request_id ?? response.headers.get("X-Request-ID");
-    if (response.status === 401 && options.token) {
-      unauthorizedHandler?.();
+    if (response.status === 410) {
+      goneHandler?.();
     }
     throw new ApiError(
       response.status,

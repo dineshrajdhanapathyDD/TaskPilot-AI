@@ -1,10 +1,6 @@
 import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
-import { RequireAuth } from "./components/RequireAuth";
 import { AppShell } from "./components/AppShell";
-import { LandingPage } from "./pages/Landing";
-import { LoginPage } from "./pages/Login";
-import { RegisterPage } from "./pages/Register";
 import { useI18n } from "./i18n";
 
 // Signed-in pages load on first visit. The landing and sign-in pages stay in the first bundle,
@@ -21,11 +17,10 @@ export function App() {
   return (
     <Suspense fallback={<p role="status" className="p-6 text-sm">{t("common.loading")}</p>}>
       <Routes>
-        <Route path="/" element={<LandingPage />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
-        <Route element={<RequireAuth />}>
-          <Route element={<AppShell />}>
+        <Route path="/" element={<Navigate to="/dashboard" replace />} />
+        <Route path="/login" element={<Navigate to="/dashboard" replace />} />
+        <Route path="/register" element={<Navigate to="/dashboard" replace />} />
+        <Route element={<AppShell />}>
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/command" element={<CommandCenterPage />} />
             <Route path="/tasks" element={<TasksPage />} />
@@ -33,7 +28,6 @@ export function App() {
             <Route path="/planner" element={<PlannerPage />} />
             <Route path="/history" element={<HistoryPage />} />
             <Route path="/settings" element={<SettingsPage />} />
-          </Route>
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

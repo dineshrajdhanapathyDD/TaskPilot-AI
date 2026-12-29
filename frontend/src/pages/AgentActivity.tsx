@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { approveBatch, listExecutions, listTasks, rejectBatch, startExecutions } from "../api/endpoints";
 import type { Execution } from "../api/types";
-import { useSession } from "../auth";
 import { ApprovalGate } from "../components/ApprovalGate";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { FadeIn } from "../components/FadeIn";
@@ -25,7 +24,6 @@ function batchesOf(executions: Execution[]): Map<string, Execution[]> {
 
 export function AgentActivityPage() {
   const { t } = useI18n();
-  const { token } = useSession();
   const queryClient = useQueryClient();
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -33,12 +31,12 @@ export function AgentActivityPage() {
   // execution limit, which only counts the routes that start or decide work.
   const executions = useQuery({
     queryKey: ["executions"],
-    queryFn: () => listExecutions(token).then((result) => result.executions),
+    queryFn: () => listExecutions().then((result) => result.executions),
     refetchInterval: 5_000,
   });
   const tasks = useQuery({
     queryKey: ["tasks"],
-    queryFn: () => listTasks(token).then((result) => result.tasks),
+    queryFn: () => listTasks().then((result) => result.tasks),
   });
 
   function refreshAfterChange(): void {
@@ -48,7 +46,7 @@ export function AgentActivityPage() {
   }
 
   const start = useMutation({
-    mutationFn: () => startExecutions(token),
+    mutationFn: () => startExecutions(),
     onSuccess: (result) => {
       setNotice(result.executions.length === 0 ? t("activity.nothing") : null);
       refreshAfterChange();
@@ -57,7 +55,7 @@ export function AgentActivityPage() {
 
   const decide = useMutation({
     mutationFn: (input: { batchId: string; approve: boolean }) =>
-      input.approve ? approveBatch(token, input.batchId) : rejectBatch(token, input.batchId),
+      input.approve ? approveBatch(input.batchId) : rejectBatch(input.batchId),
     onSuccess: () => refreshAfterChange(),
   });
 

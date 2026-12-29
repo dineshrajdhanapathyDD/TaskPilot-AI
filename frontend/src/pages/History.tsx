@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getHistory } from "../api/endpoints";
-import { useSession } from "../auth";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { FadeIn } from "../components/FadeIn";
 import { StatusBadge } from "../components/StatusBadge";
@@ -13,14 +12,13 @@ const INPUT = "mt-1 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text
 
 export function HistoryPage() {
   const { t } = useI18n();
-  const { token } = useSession();
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [status, setStatus] = useState<(typeof STATUS_FILTERS)[number]>("");
 
   const query = useQuery({
     queryKey: ["history", from, to, status],
-    queryFn: () => getHistory(token, { from: from || undefined, to: to || undefined, status: status || undefined }),
+    queryFn: () => getHistory({ from: from || undefined, to: to || undefined, status: status || undefined }),
   });
 
   return (

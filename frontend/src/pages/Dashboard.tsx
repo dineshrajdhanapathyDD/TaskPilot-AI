@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { getDashboard, listTasks } from "../api/endpoints";
 import type { Task } from "../api/types";
-import { useSession } from "../auth";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { FadeIn } from "../components/FadeIn";
 import { StatusBadge } from "../components/StatusBadge";
@@ -39,15 +38,14 @@ function NextTaskDetail({ task }: { task: Task }) {
 
 export function DashboardPage() {
   const { t } = useI18n();
-  const { token } = useSession();
   const tasksQuery = useQuery({
     queryKey: ["tasks"],
-    queryFn: () => listTasks(token).then((response) => response.tasks),
+    queryFn: () => listTasks().then((response) => response.tasks),
     refetchInterval: 30_000,
   });
   const query = useQuery({
     queryKey: ["dashboard"],
-    queryFn: () => getDashboard(token),
+    queryFn: () => getDashboard(),
     refetchInterval: 30_000,
   });
 

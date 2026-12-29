@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { approvePlan, generatePlan, getPlan, listTasks, savePlan } from "../api/endpoints";
 import type { Plan, PlanItem } from "../api/types";
-import { useSession } from "../auth";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { FadeIn } from "../components/FadeIn";
 import { useI18n } from "../i18n";
@@ -20,17 +19,16 @@ function todayIso(): string {
 
 export function PlannerPage() {
   const { t } = useI18n();
-  const { token } = useSession();
   const queryClient = useQueryClient();
   const [day, setDay] = useState(todayIso);
   // Unsaved edits. Null means the list shows the stored plan.
   const [edits, setEdits] = useState<PlanItem[] | null>(null);
   const [saved, setSaved] = useState(false);
 
-  const plan = useQuery({ queryKey: ["plan", day], queryFn: () => getPlan(token, day) });
+  const plan = useQuery({ queryKey: ["plan", day], queryFn: () => getPlan(day) });
   const tasks = useQuery({
     queryKey: ["tasks"],
-    queryFn: () => listTasks(token).then((result) => result.tasks),
+    queryFn: () => listTasks().then((result) => result.tasks),
   });
 
   function store(next: Plan): void {
@@ -40,7 +38,7 @@ export function PlannerPage() {
   }
 
   const generate = useMutation({
-    mutationFn: () => generatePlan(token, day),
+    mutationFn: () => generatePlan(day),
     onSuccess: (next) => {
       setSaved(false);
       store(next);
@@ -48,7 +46,7 @@ export function PlannerPage() {
   });
 
   const save = useMutation({
-    mutationFn: (items: PlanItem[]) => savePlan(token, day, items),
+    mutationFn: (items: PlanItem[]) => savePlan(day, items),
     onSuccess: (next) => {
       setSaved(true);
       store(next);
@@ -56,7 +54,7 @@ export function PlannerPage() {
   });
 
   const approve = useMutation({
-    mutationFn: () => approvePlan(token, day),
+    mutationFn: () => approvePlan(day),
     onSuccess: (next) => store(next),
   });
 

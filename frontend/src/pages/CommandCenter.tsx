@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { intakeSave, intakeText } from "../api/endpoints";
 import type { TaskDraft } from "../api/types";
-import { useSession } from "../auth";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { FadeIn } from "../components/FadeIn";
 import { VoiceRecorder } from "../components/VoiceRecorder";
@@ -28,7 +27,6 @@ function isValidDraft(draft: TaskDraft): boolean {
 
 export function CommandCenterPage() {
   const { t } = useI18n();
-  const { token } = useSession();
   const queryClient = useQueryClient();
   const [text, setText] = useState("");
   const [drafts, setDrafts] = useState<TaskDraft[] | null>(null);
@@ -36,7 +34,7 @@ export function CommandCenterPage() {
   const [savedCount, setSavedCount] = useState<number | null>(null);
 
   const extract = useMutation({
-    mutationFn: (input: string) => intakeText(token, input),
+    mutationFn: (input: string) => intakeText(input),
     onSuccess: (result) => {
       setSavedCount(null);
       setDrafts(result.tasks);
@@ -45,7 +43,7 @@ export function CommandCenterPage() {
   });
 
   const save = useMutation({
-    mutationFn: () => intakeSave(token, goalTitle.trim(), text.trim(), drafts ?? []),
+    mutationFn: () => intakeSave(goalTitle.trim(), text.trim(), drafts ?? []),
     onSuccess: (result) => {
       setSavedCount(result.tasks.length);
       setDrafts(null);

@@ -29,8 +29,8 @@ export function LandingPage() {
     <div className="flex min-h-screen flex-col">
       <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-4 py-4">
         <p className="text-lg font-bold text-brand-700 dark:text-brand-200">{t("app.name")}</p>
-        <Link to="/login" className="rounded-lg px-3 py-2 text-sm font-medium hover:bg-slate-200 dark:hover:bg-slate-800">
-          {t("landing.signIn")}
+        <Link to="/dashboard" className="rounded-lg px-3 py-2 text-sm font-medium hover:bg-slate-200 dark:hover:bg-slate-800">
+          {t("landing.start")}
         </Link>
       </header>
 
@@ -43,16 +43,10 @@ export function LandingPage() {
               <p className="max-w-xl text-base text-slate-700 md:text-lg dark:text-slate-300">{t("landing.body")}</p>
               <div className="flex flex-wrap gap-3">
                 <Link
-                  to="/register"
+                  to="/dashboard"
                   className="rounded-xl bg-brand-700 px-5 py-3 font-semibold text-white hover:bg-brand-800"
                 >
                   {t("landing.start")}
-                </Link>
-                <Link
-                  to="/login"
-                  className="rounded-xl border border-slate-300 px-5 py-3 font-semibold hover:bg-slate-100 dark:border-slate-600 dark:hover:bg-slate-800"
-                >
-                  {t("landing.signIn")}
                 </Link>
               </div>
             </section>

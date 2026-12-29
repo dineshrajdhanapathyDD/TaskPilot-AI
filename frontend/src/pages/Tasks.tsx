@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { listTasks, patchTask } from "../api/endpoints";
 import type { Priority, Task } from "../api/types";
-import { useSession } from "../auth";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { FadeIn } from "../components/FadeIn";
 import { StatusBadge } from "../components/StatusBadge";
@@ -13,18 +12,17 @@ const FILTERS = ["all", "Pending", "Planned", "Completed"] as const;
 
 export function TasksPage() {
   const { t } = useI18n();
-  const { token } = useSession();
   const queryClient = useQueryClient();
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("all");
 
   const query = useQuery({
     queryKey: ["tasks"],
-    queryFn: () => listTasks(token).then((result) => result.tasks),
+    queryFn: () => listTasks().then((result) => result.tasks),
   });
 
   const change = useMutation({
     mutationFn: (input: { taskId: string; body: { priority: Priority } | { postpone: true } }) =>
-      patchTask(token, input.taskId, input.body),
+      patchTask(input.taskId, input.body),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["tasks"] });
       void queryClient.invalidateQueries({ queryKey: ["dashboard"] });

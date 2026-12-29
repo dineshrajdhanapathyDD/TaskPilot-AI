@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { transcribe } from "../api/endpoints";
 import { messageOf } from "../api/client";
-import { useSession } from "../auth";
 import { useI18n } from "../i18n";
 
 // Saaras accepts up to 30 seconds per REST request (design section 17). Recording stops there.
@@ -29,7 +28,6 @@ interface VoiceRecorderProps {
  */
 export function VoiceRecorder({ onText, disabled = false }: VoiceRecorderProps) {
   const { t } = useI18n();
-  const { token } = useSession();
   const [phase, setPhase] = useState<Phase>("idle");
   const [error, setError] = useState<string | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -62,7 +60,7 @@ export function VoiceRecorder({ onText, disabled = false }: VoiceRecorderProps) 
     chunksRef.current = [];
     setPhase("sending");
     try {
-      const result = await transcribe(token, audio, contentType);
+      const result = await transcribe(audio, contentType);
       if (!mountedRef.current) return;
       if (result.text) {
         onText(result.text);

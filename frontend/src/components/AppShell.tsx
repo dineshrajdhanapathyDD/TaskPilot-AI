@@ -2,7 +2,6 @@ import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { NavLink, Outlet } from "react-router-dom";
 import { getSettings } from "../api/endpoints";
-import { useAuth, useSession } from "../auth";
 import { useI18n, type MessageKey } from "../i18n";
 import { useTheme } from "../theme";
 
@@ -25,10 +24,7 @@ const LINK_ACTIVE = "bg-brand-600 text-white";
 export function AppShell() {
   const { t, setLang } = useI18n();
   const { setTheme } = useTheme();
-  const { token } = useSession();
-  const { signOut } = useAuth();
-
-  const settings = useQuery({ queryKey: ["settings"], queryFn: () => getSettings(token) });
+  const settings = useQuery({ queryKey: ["settings"], queryFn: () => getSettings() });
   useEffect(() => {
     if (settings.data) {
       setLang(settings.data.lang_ui);
@@ -58,25 +54,11 @@ export function AppShell() {
             </NavLink>
           ))}
         </nav>
-        <button
-          type="button"
-          onClick={signOut}
-          className="mt-auto rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-100 dark:border-slate-600 dark:hover:bg-slate-800"
-        >
-          {t("nav.signOut")}
-        </button>
       </aside>
 
       <div className="min-w-0 flex-1">
         <header className="flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 md:hidden dark:border-slate-800 dark:bg-slate-900">
           <p className="font-bold text-brand-700 dark:text-brand-300">{t("app.name")}</p>
-          <button
-            type="button"
-            onClick={signOut}
-            className="rounded-lg border border-slate-300 px-3 py-1 text-sm font-medium dark:border-slate-600"
-          >
-            {t("nav.signOut")}
-          </button>
         </header>
         <nav
           aria-label={t("nav.main")}
