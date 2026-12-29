@@ -9,7 +9,7 @@ const API_ORIGIN = /^http:\/\/localhost:8000\//;
 const APP_ORIGIN = "http://localhost:4173";
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": APP_ORIGIN,
-  "Access-Control-Allow-Headers": "Authorization, Content-Type",
+  "Access-Control-Allow-Headers": "X-Demo-Session, Content-Type",
   "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH",
   "Access-Control-Expose-Headers": "X-Request-ID",
 };
@@ -76,7 +76,7 @@ async function stubApi(page: Page): Promise<void> {
       return reply({ access_token: "test-token", token_type: "bearer", expires_in: 900 });
     }
     if (request.method() === "GET" && pathname === "/settings") {
-      return reply({ lang_ui: "en", lang_voice: "en", theme: "system", daily_minutes: 240 });
+      return reply({ lang_ui: "en", lang_voice: "en", theme: "light", daily_minutes: 240 });
     }
     if (request.method() === "GET" && pathname === "/dashboard") {
       return reply(DASHBOARD);
@@ -91,7 +91,9 @@ async function stubApi(page: Page): Promise<void> {
 async function expectNoSeriousAxeViolations(page: Page, label: string): Promise<void> {
   const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
   const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  const summary = serious.map((v) => `${v.id} (${v.impact}): ${v.nodes.length} node(s)`);
+  const summary = serious.map((v) =>
+    `${v.id} (${v.impact}): ${v.nodes.length} node(s) ${v.nodes.map((node) => node.target.join(" > ")).join("; ")}`,
+  );
   expect(summary, `${label} has serious or critical accessibility violations`).toEqual([]);
 }
 
@@ -122,10 +124,8 @@ test("signed-in dashboard shows the next task and passes checks on phone and des
   await stubApi(page);
   for (const viewport of [VIEWPORTS[0], VIEWPORTS[2]]) {
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
-    await page.goto("/login");
-    await page.getByLabel(/email/i).fill("reviewer@example.com");
-    await page.getByLabel(/password/i).fill("a-long-test-password");
-    await page.getByRole("button", { name: /sign in/i }).click();
+    await page.goto("/dashboard");
+    await page.waitForLoadState("networkidle");
     await expect(page).toHaveURL(/\/dashboard$/);
 
     const panel = page.getByRole("region", { name: "Do this next" });

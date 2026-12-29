@@ -11,7 +11,7 @@ const PLAN_DATE = /\/planner\/\d{4}-\d{2}-\d{2}$/;
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": APP_ORIGIN,
-  "Access-Control-Allow-Headers": "Authorization, Content-Type",
+  "Access-Control-Allow-Headers": "X-Demo-Session, Content-Type",
   "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH",
   "Access-Control-Expose-Headers": "X-Request-ID",
 };
@@ -218,11 +218,8 @@ async function stubApi(page: Page): Promise<void> {
 test("demo scenario: intake, plan, approval, tool results and spoken summary", async ({ page }) => {
   await stubApi(page);
 
-  // Sign in. The token is kept in memory, so the rest of the flow navigates inside the app.
-  await page.goto("/login");
-  await page.getByLabel("Email").fill("demo@example.com");
-  await page.getByLabel("Password").fill("demo-password-1");
-  await page.getByRole("button", { name: "Sign in" }).click();
+  // The anonymous session is created by the API client and persisted in localStorage.
+  await page.goto("/dashboard");
   await expect(page).toHaveURL(/\/dashboard$/);
 
   // Step 1 and 2: Sarvam extracts tasks from the demo sentence. The user reviews, then saves.
