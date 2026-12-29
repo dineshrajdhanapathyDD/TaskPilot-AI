@@ -4,7 +4,8 @@ from functools import lru_cache
 from typing import Annotated
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.api.deps import get_app_settings, get_repository
@@ -97,36 +98,32 @@ def _token_response(user_id: str, settings: Settings) -> TokenResponse:
     return TokenResponse(access_token=token, expires_in=settings.jwt_access_minutes * 60)
 
 
-@router.post("/register", status_code=201, response_model=TokenResponse)
-def register(
-    body: RegisterRequest,
-    repo: Annotated[Repository, Depends(get_repository)],
-    settings: Annotated[Settings, Depends(get_app_settings)],
-) -> TokenResponse:
-    user = UserRecord(
-        user_id=uuid4().hex,
-        email=body.email,
-        password_hash=hash_password(body.password),
-        created_at=datetime.now(timezone.utc).isoformat(),
+AUTH_UNAVAILABLE_MESSAGE = "Account authentication is unavailable in the demo version."
+
+
+@router.post("/register")
+def register() -> JSONResponse:
+    return JSONResponse(
+        status_code=410,
+        content={
+            "error": {
+                "code": "gone",
+                "message": AUTH_UNAVAILABLE_MESSAGE,
+                "request_id": None,
+            }
+        },
     )
-    repo.create_user(user)
-    return _token_response(user.user_id, settings)
 
 
-@router.post("/login", response_model=TokenResponse)
-@limiter.limit(LOGIN_RATE)
-def login(
-    request: Request,
-    body: LoginRequest,
-    repo: Annotated[Repository, Depends(get_repository)],
-    settings: Annotated[Settings, Depends(get_app_settings)],
-) -> TokenResponse:
-    if not login_email_limit.allow(body.email):
-        raise RateLimited()
-    user = repo.get_user_by_email(body.email)
-    if user is None:
-        verify_password(body.password, _dummy_hash())
-        raise Unauthorized(INVALID_LOGIN_MESSAGE)
-    if not verify_password(body.password, user.password_hash):
-        raise Unauthorized(INVALID_LOGIN_MESSAGE)
-    return _token_response(user.user_id, settings)
+@router.post("/login")
+def login() -> JSONResponse:
+    return JSONResponse(
+        status_code=410,
+        content={
+            "error": {
+                "code": "gone",
+                "message": AUTH_UNAVAILABLE_MESSAGE,
+                "request_id": None,
+            }
+        },
+    )

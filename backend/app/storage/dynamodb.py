@@ -28,6 +28,7 @@ from app.storage.base import (
     user_from_profile_item,
     user_pk,
     user_profile_item,
+    with_demo_expiry,
 )
 
 logger = logging.getLogger("app.storage")
@@ -127,7 +128,7 @@ class DynamoDBRepository:
         *,
         gsi1: tuple[str, str] | None = None,
     ) -> None:
-        item = dict(attrs)
+        item = dict(with_demo_expiry(user_id, attrs))
         item[PK] = user_pk(user_id)
         item[SK] = sk
         if gsi1 is not None:

@@ -40,7 +40,7 @@ def create_app(settings: Settings | None = None, sarvam: SarvamClient | None = N
         CORSMiddleware,
         allow_origins=[settings.frontend_origin],
         allow_methods=["GET", "POST", "PUT", "PATCH"],
-        allow_headers=["Authorization", "Content-Type"],
+        allow_headers=["X-Demo-Session", "Content-Type"],
         expose_headers=["X-Request-ID"],
     )
     register_error_handlers(app)

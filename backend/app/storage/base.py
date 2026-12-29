@@ -1,5 +1,6 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
 from typing import Any, Protocol
 from uuid import uuid4
 
@@ -12,6 +13,17 @@ EMAIL_SK = "USER"
 KEY_ATTRIBUTES = (PK, SK, GSI1_PK, GSI1_SK)
 EMAIL_TAKEN_MESSAGE = "An account with this email already exists."
 STALE_CHANGE_MESSAGE = "This record changed before the update. Reload and try again."
+DEMO_SESSION_DAYS = 7
+
+
+def demo_expiry() -> int:
+    return int((datetime.now(timezone.utc) + timedelta(days=DEMO_SESSION_DAYS)).timestamp())
+
+
+def with_demo_expiry(user_id: str, attrs: dict[str, Any]) -> dict[str, Any]:
+    if not user_id.startswith("demo-"):
+        return attrs
+    return {**attrs, "expires_at": demo_expiry()}
 
 
 @dataclass(frozen=True)
@@ -58,7 +70,7 @@ def log_key(entity_id: str, ts: str) -> str:
 
 
 def change_item(user_id: str, change: Change) -> dict[str, Any]:
-    item = dict(change.attrs)
+    item = dict(with_demo_expiry(user_id, change.attrs))
     item[PK] = user_pk(user_id)
     item[SK] = change.sk
     if change.gsi1 is not None:

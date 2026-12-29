@@ -37,6 +37,18 @@ class Unauthorized(AppError):
     default_message = "Sign in to continue."
 
 
+class BadRequest(AppError):
+    status_code = 400
+    code = "bad_request"
+    default_message = "The request is invalid."
+
+
+class Gone(AppError):
+    status_code = 410
+    code = "gone"
+    default_message = "This endpoint is unavailable."
+
+
 class PayloadTooLarge(AppError):
     status_code = 413
     code = "payload_too_large"
@@ -84,7 +96,14 @@ class SarvamError(AppError):
     default_message = "The AI service request failed. Try again."
 
 
-_HTTP_CODES = {401: "unauthorized", 403: "forbidden", 404: "not_found", 405: "method_not_allowed"}
+_HTTP_CODES = {
+    400: "bad_request",
+    401: "unauthorized",
+    403: "forbidden",
+    404: "not_found",
+    405: "method_not_allowed",
+    410: "gone",
+}
 
 
 def _error_body(request: Request, code: str, message: str) -> dict[str, object]:

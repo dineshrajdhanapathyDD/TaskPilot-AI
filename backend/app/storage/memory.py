@@ -23,6 +23,7 @@ from app.storage.base import (
     user_from_profile_item,
     user_pk,
     user_profile_item,
+    with_demo_expiry,
 )
 
 
@@ -59,7 +60,7 @@ class MemoryRepository:
         *,
         gsi1: tuple[str, str] | None = None,
     ) -> None:
-        item = copy.deepcopy(attrs)
+        item = copy.deepcopy(with_demo_expiry(user_id, attrs))
         item[PK] = user_pk(user_id)
         item[SK] = sk
         if gsi1 is not None:
