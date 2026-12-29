@@ -19,7 +19,7 @@ from app.errors import ToolError
 from app.sarvam.client import SarvamClient
 from app.storage.base import Repository
 from app.tools import REGISTRY
-from support import proposal_reply, sign_up
+from support import demo_user_id_for_email, proposal_reply, sign_up
 
 SarvamBuilder = Callable[..., tuple[SarvamClient, list[httpx.Request]]]
 ClientBuilder = Callable[..., tuple[TestClient, Repository]]
@@ -46,9 +46,8 @@ def _save_tasks(client: TestClient, headers: dict[str, str], titles: list[str]) 
 
 
 def _user_id(repo: Repository, email: str) -> str:
-    user = repo.get_user_by_email(email)
-    assert user is not None
-    return user.user_id
+    del repo
+    return demo_user_id_for_email(email)
 
 
 def _propose(client: TestClient, headers: dict[str, str], task_ids: list[str] | None = None) -> dict[str, Any]:
@@ -490,9 +489,9 @@ def test_execution_routes_require_sign_in(
     sarvam, _ = scripted_sarvam(proposal_reply("create_calendar_event", CALENDAR_ARGS))
     client, _ = build_client(sarvam)
 
-    assert client.post("/executions", json={}).status_code == 401
-    assert client.get("/executions").status_code == 401
-    assert client.post("/executions/batches/" + "a" * 32 + "/approve").status_code == 401
+    assert client.post("/executions", json={}).status_code == 400
+    assert client.get("/executions").status_code == 400
+    assert client.post("/executions/batches/" + "a" * 32 + "/approve").status_code == 400
 
 
 def test_proposals_without_a_configured_key_return_sarvam_error(build_client: ClientBuilder) -> None:

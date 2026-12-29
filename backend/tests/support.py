@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Any
 
 import httpx
+from uuid import uuid4
 from fastapi.testclient import TestClient
 from sarvamai import SarvamAI
 
@@ -14,6 +15,7 @@ FIXTURE_DIR = Path(__file__).parent / "fixtures" / "sarvam"
 SARVAM_TEST_KEY = "test-key-REDACTME-fixtures"
 JWT_TEST_SECRET = "test-only-jwt-secret-" + "x" * 20
 PASSWORD = "correct-horse-1"
+_DEMO_IDS_BY_EMAIL: dict[str, str] = {}
 
 
 def chat_envelope(content: Any) -> dict[str, Any]:
@@ -39,11 +41,18 @@ def load_reply(name: str) -> dict[str, Any]:
 
 
 def sign_up(client: TestClient, email: str) -> dict[str, str]:
-    """Register an account and return the Authorization header for it."""
-    token = client.post("/auth/register", json={"email": email, "password": PASSWORD}).json()[
-        "access_token"
-    ]
-    return {"Authorization": f"Bearer {token}"}
+    """Return an isolated anonymous demo-session header for a test."""
+    session = str(uuid4())
+    _DEMO_IDS_BY_EMAIL[email] = f"demo-{session.lower()}"
+    return {"X-Demo-Session": session}
+
+
+def demo_user_id(headers: dict[str, str]) -> str:
+    return f"demo-{headers['X-Demo-Session'].lower()}"
+
+
+def demo_user_id_for_email(email: str) -> str:
+    return _DEMO_IDS_BY_EMAIL[email]
 
 
 def proposal_reply(tool: str, args: dict[str, Any]) -> dict[str, Any]:

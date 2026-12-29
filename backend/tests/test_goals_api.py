@@ -1,6 +1,6 @@
 import json
 
-from support import sign_up
+from support import demo_user_id_for_email, sign_up
 
 SAVE_BODY = {
     "goal_title": "Prepare for AWS exam",
@@ -33,7 +33,7 @@ def test_breakdown_returns_subtasks_and_stores_them_on_the_goal(
     sent = json.loads(seen[0].content)
     assert sent["model"] == "sarvam-105b"
     assert "Prepare for AWS exam" in sent["messages"][1]["content"]
-    user_id = repo.get_user_by_email("ana@example.com").user_id  # type: ignore[union-attr]
+    user_id = demo_user_id_for_email("ana@example.com")
     stored = repo.get_item(user_id, f"GOAL#{goal_id}")
     assert stored is not None
     assert stored["plan"] == plan
@@ -50,7 +50,7 @@ def test_regenerating_replaces_the_stored_plan(scripted_sarvam, build_client) ->
     response = client.post(f"/goals/{goal_id}/breakdown", headers=headers)
 
     assert response.status_code == 200
-    user_id = repo.get_user_by_email("ana@example.com").user_id  # type: ignore[union-attr]
+    user_id = demo_user_id_for_email("ana@example.com")
     stored = repo.get_item(user_id, f"GOAL#{goal_id}")
     assert stored is not None
     assert len(stored["plan"]) == 4
@@ -69,7 +69,7 @@ def test_too_many_subtasks_twice_returns_error_and_keeps_old_plan(
     assert response.status_code == 502
     assert response.json()["error"]["code"] == "sarvam_error"
     assert len(seen) == 2
-    user_id = repo.get_user_by_email("ana@example.com").user_id  # type: ignore[union-attr]
+    user_id = demo_user_id_for_email("ana@example.com")
     stored = repo.get_item(user_id, f"GOAL#{goal_id}")
     assert stored is not None
     assert "plan" not in stored
@@ -107,5 +107,5 @@ def test_breakdown_requires_sign_in(scripted_sarvam, build_client) -> None:
 
     response = client.post("/goals/any/breakdown")
 
-    assert response.status_code == 401
+    assert response.status_code == 400
     assert seen == []

@@ -45,7 +45,7 @@ def test_task_list_returns_own_tasks_and_filters_by_status(build_client) -> None
 
 def test_task_list_needs_a_signed_in_user(build_client) -> None:  # type: ignore[no-untyped-def]
     client, _ = build_client()
-    assert client.get("/tasks").status_code == 401
+    assert client.get("/tasks").status_code == 400
 
 
 def test_empty_patch_is_rejected(build_client) -> None:  # type: ignore[no-untyped-def]
@@ -67,9 +67,9 @@ def test_completed_task_cannot_change(build_client) -> None:  # type: ignore[no-
     client, repo = build_client()
     headers = sign_up(client, "done@example.com")
     task_id = save_one(client, headers)
-    user = repo.get_user_by_email("done@example.com")
-    assert user is not None
-    item = repo.get_item(user.user_id, f"TASK#{task_id}")
+    from support import demo_user_id
+    user_id = demo_user_id(headers)
+    item = repo.get_item(user_id, f"TASK#{task_id}")
     assert item is not None
-    repo.put_item(user.user_id, f"TASK#{task_id}", {**item, "status": "Completed"})
+    repo.put_item(user_id, f"TASK#{task_id}", {**item, "status": "Completed"})
     assert client.patch(f"/tasks/{task_id}", json={"priority": "low"}, headers=headers).status_code == 409

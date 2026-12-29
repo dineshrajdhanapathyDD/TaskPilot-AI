@@ -24,8 +24,7 @@ TTS_PATH = "/text-to-speech"
 
 
 def _user_id(headers: dict[str, str]) -> str:
-    token = headers["Authorization"].split()[1]
-    return decode_access_token(token, JWT_TEST_SECRET)
+    return f"demo-{headers['X-Demo-Session'].lower()}"
 
 
 def _audio_headers(headers: dict[str, str], content_type: str = "audio/webm") -> dict[str, str]:
@@ -65,7 +64,7 @@ def test_transcribe_requires_sign_in(build_client: Callable[..., Any]) -> None:
         content=WEBM,
         headers={"Content-Type": "audio/webm"},
     )
-    assert response.status_code == 401
+    assert response.status_code == 400
     assert seen == []
 
 
@@ -196,7 +195,7 @@ def test_summary_defaults_to_english_without_profile(build_client: Callable[...,
 def test_summary_requires_sign_in(build_client: Callable[..., Any]) -> None:
     sarvam, seen = scripted_http_sarvam((200, TTS_BODY))
     client, _ = build_client(sarvam)
-    assert client.post("/voice/summary").status_code == 401
+    assert client.post("/voice/summary").status_code == 400
     assert seen == []
 
 

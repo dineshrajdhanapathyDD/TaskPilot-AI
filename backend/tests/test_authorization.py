@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import Depends
 from fastapi.testclient import TestClient
 
-from app.api.deps import CurrentUser, current_user, get_repository, owned_item
+from app.api.deps import CurrentUser, demo_session, get_repository, owned_item
 from app.config import Settings
 from app.main import create_app
 from app.storage.base import Repository
@@ -20,7 +20,7 @@ def _client() -> tuple[TestClient, Repository]:
     @app.get("/_t/tasks/{task_id}")
     def get_task(
         task_id: str,
-        user: Annotated[CurrentUser, Depends(current_user)],
+        user: Annotated[CurrentUser, Depends(demo_session)],
         repo: Annotated[Repository, Depends(get_repository)],
     ) -> dict[str, object]:
         return owned_item(repo, user, f"TASK#{task_id}")
@@ -29,10 +29,9 @@ def _client() -> tuple[TestClient, Repository]:
 
 
 def _sign_up(client: TestClient, email: str) -> dict[str, str]:
-    token = client.post("/auth/register", json={"email": email, "password": PASSWORD}).json()[
-        "access_token"
-    ]
-    return {"Authorization": f"Bearer {token}"}
+    del client, email
+    from uuid import uuid4
+    return {"X-Demo-Session": str(uuid4())}
 
 
 def _error_fields(response_json: dict[str, dict[str, str]]) -> tuple[str, str]:
@@ -44,21 +43,22 @@ def test_user_cannot_read_another_users_record() -> None:
     client, repo = _client()
     alice = _sign_up(client, "alice@example.com")
     bob = _sign_up(client, "bob@example.com")
-    bob_id = repo.get_user_by_email("bob@example.com").user_id  # type: ignore[union-attr]
+    bob_id = f"demo-{bob['X-Demo-Session'].lower()}"
     repo.put_item(bob_id, "TASK#t1", {"title": "Bob's private plan"})
 
     foreign = client.get("/_t/tasks/t1", headers=alice)
     assert foreign.status_code == 404
     assert "Bob's private plan" not in foreign.text
 
-    assert client.get("/_t/tasks/t1", headers=bob).json() == {"title": "Bob's private plan"}
+    body = client.get("/_t/tasks/t1", headers=bob).json()
+    assert body["title"] == "Bob's private plan"
 
 
 def test_foreign_and_missing_records_look_the_same() -> None:
     client, repo = _client()
     alice = _sign_up(client, "alice@example.com")
     bob = _sign_up(client, "bob@example.com")
-    bob_id = repo.get_user_by_email("bob@example.com").user_id  # type: ignore[union-attr]
+    bob_id = f"demo-{bob['X-Demo-Session'].lower()}"
     repo.put_item(bob_id, "TASK#t1", {"title": "Bob's plan"})
 
     foreign = client.get("/_t/tasks/t1", headers=alice)

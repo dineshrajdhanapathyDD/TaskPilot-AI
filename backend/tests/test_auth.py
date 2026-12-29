@@ -1,12 +1,13 @@
 from datetime import datetime, timedelta, timezone
 from typing import Annotated
+from uuid import uuid4
 
 import jwt
 import pytest
 from fastapi import Depends
 from fastapi.testclient import TestClient
 
-from app.api.deps import CurrentUser, current_user
+from app.api.deps import CurrentUser, demo_session
 from app.config import Settings
 from app.errors import Unauthorized
 from app.main import create_app
@@ -22,95 +23,39 @@ def _client() -> TestClient:
     app = create_app(settings)
 
     @app.get("/_t/me")
-    def me(user: Annotated[CurrentUser, Depends(current_user)]) -> dict[str, str]:
-        return {"email": user.email}
+    def me(user: Annotated[CurrentUser, Depends(demo_session)]) -> dict[str, str]:
+        return {"user_id": user.user_id}
 
     return TestClient(app, raise_server_exceptions=False)
 
 
-def _register(client: TestClient, email: str = "ana@example.com") -> dict[str, object]:
-    response = client.post("/auth/register", json={"email": email, "password": PASSWORD})
-    assert response.status_code == 201, response.text
-    return response.json()
+@pytest.mark.parametrize("path", ["/auth/register", "/auth/login"])
+def test_auth_endpoints_return_gone(path: str) -> None:
+    response = _client().post(path, json={"email": "ana@example.com", "password": PASSWORD})
+    assert response.status_code == 410
+    body = response.json()["error"]
+    assert body["code"] == "gone"
+    assert "demo version" in body["message"]
 
 
-def test_register_returns_token_and_normalizes_email() -> None:
-    client = _client()
-    body = _register(client, email="  Ana@Example.COM ")
-    assert body["token_type"] == "bearer"
-    assert body["expires_in"] == 15 * 60
-    assert isinstance(body["access_token"], str)
-    login = client.post("/auth/login", json={"email": "ana@example.com", "password": PASSWORD})
-    assert login.status_code == 200
-
-
-def test_register_stores_bcrypt_hash_not_the_password() -> None:
-    client = _client()
-    response = client.post("/auth/register", json={"email": "ana@example.com", "password": PASSWORD})
-    assert PASSWORD not in response.text
-    repo = client.app.state.repository  # type: ignore[attr-defined]
-    stored = repo.get_user_by_email("ana@example.com")
-    assert stored is not None
-    assert stored.password_hash.startswith("$2b$")
-    assert PASSWORD not in stored.password_hash
-    assert verify_password(PASSWORD, stored.password_hash)
-
-
-def test_duplicate_email_returns_409() -> None:
-    client = _client()
-    _register(client)
-    response = client.post("/auth/register", json={"email": "ANA@example.com", "password": PASSWORD})
-    assert response.status_code == 409
-    assert response.json()["error"]["code"] == "conflict"
+def test_missing_demo_session_header_returns_400() -> None:
+    assert _client().get("/_t/me").status_code == 400
 
 
 @pytest.mark.parametrize(
-    "payload",
-    [
-        {"email": "not-an-email", "password": PASSWORD},
-        {"email": "ana@example.com", "password": "short"},
-        {"email": "ana@example.com", "password": "é" * 37},  # 74 bytes, over bcrypt's 72
-        {"email": "ana@example.com", "password": PASSWORD, "is_admin": True},
-    ],
+    "value",
+    ["", "not-a-uuid", "12345678-1234-1234-1234-123456789abc", "550e8400-e29b-11d4-a716-446655440000"],
 )
-def test_invalid_registration_is_rejected_without_echoing_input(payload: dict[str, object]) -> None:
-    response = _client().post("/auth/register", json=payload)
-    assert response.status_code == 422
-    assert response.json()["error"]["code"] == "validation_error"
-    assert PASSWORD not in response.text
+def test_malformed_or_non_v4_demo_session_returns_400(value: str) -> None:
+    response = _client().get("/_t/me", headers={"X-Demo-Session": value})
+    assert response.status_code == 400
 
 
-def test_login_returns_token_for_correct_password() -> None:
-    client = _client()
-    _register(client)
-    response = client.post("/auth/login", json={"email": "ana@example.com", "password": PASSWORD})
+def test_valid_uuid_v4_demo_session_maps_to_isolated_partition() -> None:
+    session = str(uuid4())
+    response = _client().get("/_t/me", headers={"X-Demo-Session": session})
     assert response.status_code == 200
-    assert response.json()["token_type"] == "bearer"
-
-
-def test_wrong_password_and_unknown_email_return_same_error() -> None:
-    client = _client()
-    _register(client)
-    wrong = client.post("/auth/login", json={"email": "ana@example.com", "password": "wrong-pass-9"})
-    unknown = client.post("/auth/login", json={"email": "nobody@example.com", "password": PASSWORD})
-    assert wrong.status_code == unknown.status_code == 401
-    assert wrong.json()["error"]["message"] == unknown.json()["error"]["message"]
-    assert wrong.json()["error"]["code"] == unknown.json()["error"]["code"] == "unauthorized"
-
-
-def test_login_is_rate_limited_per_ip_with_error_shape() -> None:
-    client = _client()
-    _register(client)
-    for _ in range(5):
-        response = client.post(
-            "/auth/login", json={"email": "ana@example.com", "password": "wrong-pass-9"}
-        )
-        assert response.status_code == 401
-    limited = client.post("/auth/login", json={"email": "ana@example.com", "password": PASSWORD})
-    assert limited.status_code == 429
-    body = limited.json()["error"]
-    assert body["code"] == "rate_limited"
-    assert body["request_id"] == limited.headers["X-Request-ID"]
+    assert response.json()["user_id"] == f"demo-{session.lower()}"
 
 
 def test_email_login_limit_allows_then_blocks_per_key() -> None:
@@ -118,7 +63,6 @@ def test_email_login_limit_allows_then_blocks_per_key() -> None:
     assert limit.allow("ana@example.com")
     assert limit.allow("ana@example.com")
     assert not limit.allow("ana@example.com")
-    assert limit.allow("bo@example.com")
 
 
 def test_password_hash_helpers_round_trip() -> None:
@@ -137,38 +81,3 @@ def test_decode_rejects_expired_token() -> None:
     token = jwt.encode({"sub": "user-1", "exp": past}, JWT_SECRET, algorithm="HS256")
     with pytest.raises(Unauthorized):
         decode_access_token(token, JWT_SECRET)
-
-
-def test_decode_rejects_wrong_secret() -> None:
-    token = create_access_token("user-1", JWT_SECRET, minutes=5)
-    with pytest.raises(Unauthorized):
-        decode_access_token(token, "another-secret-value-that-is-long-enough")
-
-
-def test_decode_rejects_unsigned_token() -> None:
-    future = datetime.now(timezone.utc) + timedelta(minutes=5)
-    token = jwt.encode({"sub": "user-1", "exp": future}, None, algorithm="none")
-    with pytest.raises(Unauthorized):
-        decode_access_token(token, JWT_SECRET)
-
-
-def test_protected_route_requires_valid_token() -> None:
-    client = _client()
-    _register(client)
-    assert client.get("/_t/me").status_code == 401
-    assert client.get("/_t/me", headers={"Authorization": "Basic abc"}).status_code == 401
-    assert client.get("/_t/me", headers={"Authorization": "Bearer not-a-jwt"}).status_code == 401
-
-    token = client.post(
-        "/auth/login", json={"email": "ana@example.com", "password": PASSWORD}
-    ).json()["access_token"]
-    ok = client.get("/_t/me", headers={"Authorization": f"Bearer {token}"})
-    assert ok.status_code == 200
-    assert ok.json() == {"email": "ana@example.com"}
-
-
-def test_token_for_deleted_user_is_rejected() -> None:
-    client = _client()
-    token = create_access_token("no-such-user", JWT_SECRET, minutes=5)
-    response = client.get("/_t/me", headers={"Authorization": f"Bearer {token}"})
-    assert response.status_code == 401

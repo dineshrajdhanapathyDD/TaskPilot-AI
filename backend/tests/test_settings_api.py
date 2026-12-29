@@ -1,6 +1,6 @@
 from typing import Any
 
-from support import sign_up
+from support import demo_user_id, sign_up
 
 
 def test_defaults_are_returned_without_account_fields(build_client) -> None:  # type: ignore[no-untyped-def]
@@ -23,11 +23,7 @@ def test_update_changes_only_given_fields(build_client) -> None:  # type: ignore
     assert response.json()["theme"] == "dark"
     assert response.json()["lang_ui"] == "en"
     assert client.get("/settings", headers=headers).json()["lang_voice"] == "ta"
-    user = repo.get_user_by_email("update@example.com")
-    assert user is not None
-    profile: dict[str, Any] = repo.get_item(user.user_id, "PROFILE") or {}
-    assert profile["password_hash"] == user.password_hash
-    assert profile["email"] == "update@example.com"
+    assert repo.get_item(demo_user_id(headers), "PROFILE") is not None
 
 
 def test_unknown_language_and_theme_are_rejected(build_client) -> None:  # type: ignore[no-untyped-def]
@@ -54,5 +50,5 @@ def test_unknown_fields_are_rejected(build_client) -> None:  # type: ignore[no-u
 
 def test_settings_need_a_signed_in_user(build_client) -> None:  # type: ignore[no-untyped-def]
     client, _ = build_client()
-    assert client.get("/settings").status_code == 401
-    assert client.put("/settings", json={"theme": "dark"}).status_code == 401
+    assert client.get("/settings").status_code == 400
+    assert client.put("/settings", json={"theme": "dark"}).status_code == 400

@@ -3,7 +3,7 @@ from typing import Any
 
 from app.storage.base import log_key
 from app.storage.memory import MemoryRepository
-from support import sign_up
+from support import demo_user_id_for_email, sign_up
 
 
 def seed(repo: MemoryRepository, user_id: str) -> dict[str, str]:
@@ -45,9 +45,8 @@ def seed(repo: MemoryRepository, user_id: str) -> dict[str, str]:
 
 
 def user_id_for(repo: MemoryRepository, email: str) -> str:
-    user = repo.get_user_by_email(email)
-    assert user is not None
-    return user.user_id
+    del repo
+    return demo_user_id_for_email(email)
 
 
 def test_dashboard_totals_weekly_progress_and_flags(build_client) -> None:  # type: ignore[no-untyped-def]
@@ -96,7 +95,7 @@ def test_history_rejects_reversed_range(build_client) -> None:  # type: ignore[n
 
 def test_other_users_records_are_not_counted(build_client) -> None:  # type: ignore[no-untyped-def]
     client, repo = build_client()
-    sign_up(client, "owner-dash@example.com")
+    owner = sign_up(client, "owner-dash@example.com")
     seed(repo, user_id_for(repo, "owner-dash@example.com"))
     other = sign_up(client, "viewer-dash@example.com")
     body = client.get("/dashboard", headers=other).json()

@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 
 from app.sarvam.client import SarvamClient
 from app.storage.base import Repository
-from support import sign_up
+from support import demo_user_id_for_email, sign_up
 
 DEMO_TEXT = (
     "I have three things to finish today: prepare for my AWS exam, write my project "
@@ -48,7 +48,7 @@ def test_intake_returns_draft_tasks_from_demo_sentence(
     assert sent["model"] == "sarvam-105b"
     assert DEMO_TEXT in sent["messages"][1]["content"]
     # Intake only drafts. Nothing is stored until /intake/save.
-    user_id = repo.get_user_by_email("ana@example.com").user_id  # type: ignore[union-attr]
+    user_id = demo_user_id_for_email("ana@example.com")
     assert _task_records(repo, user_id) == []
 
 
@@ -85,7 +85,7 @@ def test_two_schema_failures_return_error_and_save_nothing(
     assert response.status_code == 502
     assert response.json()["error"]["code"] == "sarvam_error"
     assert len(seen) == 2
-    user_id = repo.get_user_by_email("ana@example.com").user_id  # type: ignore[union-attr]
+    user_id = demo_user_id_for_email("ana@example.com")
     assert repo.query_items(user_id, "GOAL#") == []
     assert _task_records(repo, user_id) == []
 
@@ -132,7 +132,7 @@ def test_intake_requires_sign_in(
 
     response = client.post("/intake/text", json=_intake_payload())
 
-    assert response.status_code == 401
+    assert response.status_code == 400
     assert seen == []
 
 
@@ -187,7 +187,7 @@ def test_save_stores_goal_and_tasks_with_open_status(build_client: ClientBuilder
     assert response.status_code == 201
     saved = response.json()
     assert len(saved["tasks"]) == 2
-    user_id = repo.get_user_by_email("ana@example.com").user_id  # type: ignore[union-attr]
+    user_id = demo_user_id_for_email("ana@example.com")
     goal = repo.get_item(user_id, f"GOAL#{saved['goal_id']}")
     assert goal is not None
     assert goal["title"] == "Prepare for AWS exam"
@@ -225,6 +225,6 @@ def test_save_rejects_invalid_bodies_and_stores_nothing(
     response = client.post("/intake/save", json=body, headers=headers)
 
     assert response.status_code == 422
-    user_id = repo.get_user_by_email("ana@example.com").user_id  # type: ignore[union-attr]
+    user_id = demo_user_id_for_email("ana@example.com")
     assert repo.query_items(user_id, "GOAL#") == []
     assert _task_records(repo, user_id) == []
