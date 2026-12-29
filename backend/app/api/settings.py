@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.agents.planner import DEFAULT_DAILY_MINUTES, MAX_DAILY_MINUTES
-from app.api.deps import CurrentUser, current_user, get_repository
+from app.api.deps import CurrentUser, demo_session, get_repository
 from app.storage.base import PROFILE_SK, Repository
 
 router = APIRouter(prefix="/settings", tags=["settings"])
@@ -41,7 +41,7 @@ def _view(profile: dict[str, Any]) -> dict[str, Any]:
 
 @router.get("")
 def get_settings(
-    user: Annotated[CurrentUser, Depends(current_user)],
+    user: Annotated[CurrentUser, Depends(demo_session)],
     repo: Annotated[Repository, Depends(get_repository)],
 ) -> dict[str, Any]:
     return _view(repo.get_item(user.user_id, PROFILE_SK) or {})
@@ -50,7 +50,7 @@ def get_settings(
 @router.put("")
 def update_settings(
     body: SettingsUpdate,
-    user: Annotated[CurrentUser, Depends(current_user)],
+    user: Annotated[CurrentUser, Depends(demo_session)],
     repo: Annotated[Repository, Depends(get_repository)],
 ) -> dict[str, Any]:
     profile = repo.get_item(user.user_id, PROFILE_SK) or {}

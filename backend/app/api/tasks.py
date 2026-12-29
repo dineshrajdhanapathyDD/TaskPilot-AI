@@ -4,7 +4,7 @@ from typing import Annotated, Any, Literal
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, ConfigDict, model_validator
 
-from app.api.deps import CurrentUser, current_user, get_repository, owned_item
+from app.api.deps import CurrentUser, demo_session, get_repository, owned_item
 from app.errors import InvalidTransition
 from app.storage.base import Change, Repository, task_gsi1
 
@@ -33,7 +33,7 @@ class TaskPatchRequest(BaseModel):
 
 @router.get("")
 def list_tasks(
-    user: Annotated[CurrentUser, Depends(current_user)],
+    user: Annotated[CurrentUser, Depends(demo_session)],
     repo: Annotated[Repository, Depends(get_repository)],
     status: Annotated[str | None, Query(max_length=MAX_STATUS_FILTER_LENGTH)] = None,
 ) -> dict[str, Any]:
@@ -55,7 +55,7 @@ def list_tasks(
 def patch_task(
     task_id: str,
     body: TaskPatchRequest,
-    user: Annotated[CurrentUser, Depends(current_user)],
+    user: Annotated[CurrentUser, Depends(demo_session)],
     repo: Annotated[Repository, Depends(get_repository)],
 ) -> dict[str, Any]:
     sk = f"TASK#{task_id}"

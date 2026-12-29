@@ -12,7 +12,7 @@ from app.agents.execution import (
 )
 from app.api.deps import (
     CurrentUser,
-    current_user,
+    demo_session,
     execution_user,
     get_app_settings,
     get_repository,
@@ -73,7 +73,7 @@ def create_executions(
 
 @router.get("")
 def get_executions(
-    user: Annotated[CurrentUser, Depends(current_user)],
+    user: Annotated[CurrentUser, Depends(demo_session)],
     repo: Annotated[Repository, Depends(get_repository)],
     status: Annotated[str | None, Query(max_length=MAX_STATUS_FILTER_LENGTH)] = None,
 ) -> dict[str, Any]:

@@ -13,7 +13,7 @@ from app.agents.intent import (
 )
 from app.api.deps import (
     CurrentUser,
-    current_user,
+    demo_session,
     get_app_settings,
     get_repository,
     get_sarvam,
@@ -67,7 +67,7 @@ def intake_text(
 @router.post("/save", status_code=201)
 def intake_save(
     body: SaveRequest,
-    user: Annotated[CurrentUser, Depends(current_user)],
+    user: Annotated[CurrentUser, Depends(demo_session)],
     repo: Annotated[Repository, Depends(get_repository)],
 ) -> dict[str, Any]:
     """Save the reviewed goal and its tasks."""

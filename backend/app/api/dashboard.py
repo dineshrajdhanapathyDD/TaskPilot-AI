@@ -4,7 +4,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, Query
 
 from app.agents.insights import dashboard, history
-from app.api.deps import CurrentUser, current_user, get_repository
+from app.api.deps import CurrentUser, demo_session, get_repository
 from app.storage.base import Repository
 
 router = APIRouter(tags=["dashboard"])
@@ -14,7 +14,7 @@ MAX_STATUS_FILTER_LENGTH = 30
 
 @router.get("/dashboard")
 def get_dashboard(
-    user: Annotated[CurrentUser, Depends(current_user)],
+    user: Annotated[CurrentUser, Depends(demo_session)],
     repo: Annotated[Repository, Depends(get_repository)],
 ) -> dict[str, Any]:
     now = datetime.now(timezone.utc)
@@ -23,7 +23,7 @@ def get_dashboard(
 
 @router.get("/history")
 def get_history(
-    user: Annotated[CurrentUser, Depends(current_user)],
+    user: Annotated[CurrentUser, Depends(demo_session)],
     repo: Annotated[Repository, Depends(get_repository)],
     start: Annotated[date | None, Query(alias="from")] = None,
     end: Annotated[date | None, Query(alias="to")] = None,

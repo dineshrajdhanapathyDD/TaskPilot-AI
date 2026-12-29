@@ -16,7 +16,7 @@ from app.agents.planner import (
 )
 from app.api.deps import (
     CurrentUser,
-    current_user,
+    demo_session,
     get_app_settings,
     get_optional_sarvam,
     get_repository,
@@ -113,7 +113,7 @@ def generate(
 @router.get("/{plan_date}")
 def read_plan(
     plan_date: str,
-    user: Annotated[CurrentUser, Depends(current_user)],
+    user: Annotated[CurrentUser, Depends(demo_session)],
     repo: Annotated[Repository, Depends(get_repository)],
 ) -> dict[str, Any]:
     return get_plan(repo, user.user_id, parse_plan_date(plan_date))
@@ -123,7 +123,7 @@ def read_plan(
 def replace_items(
     plan_date: str,
     body: PlanEditRequest,
-    user: Annotated[CurrentUser, Depends(current_user)],
+    user: Annotated[CurrentUser, Depends(demo_session)],
     repo: Annotated[Repository, Depends(get_repository)],
 ) -> dict[str, Any]:
     now = datetime.now(timezone.utc)
@@ -140,7 +140,7 @@ def replace_items(
 @router.post("/{plan_date}/approve")
 def approve(
     plan_date: str,
-    user: Annotated[CurrentUser, Depends(current_user)],
+    user: Annotated[CurrentUser, Depends(demo_session)],
     repo: Annotated[Repository, Depends(get_repository)],
 ) -> dict[str, Any]:
     return approve_plan(
